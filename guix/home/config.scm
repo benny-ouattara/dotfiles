@@ -36,6 +36,7 @@
   (cons*
    (specifications->packages
     (list
+     "rsync"
      "file"
      "binutils"
      "acl"
