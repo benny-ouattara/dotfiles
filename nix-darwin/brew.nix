@@ -2,7 +2,6 @@
 {
   environment.etc."homebrew/brew.env".text = ''
     HOMEBREW_NO_REQUIRE_TAP_TRUST=1
-    HOMEBREW_NO_AUTO_UPDATE=1
   '';
 
   homebrew = {
@@ -10,7 +9,9 @@
     caskArgs.require_sha = true;
     onActivation = {
       autoUpdate = true;
-      upgrade = true;
+      # Rebuilds only install missing packages; upgrade deliberately with
+      # `brew upgrade [pkg]`.
+      upgrade = false;
       # 'zap' uninstalls anything not listed here—be careful!
       # Use 'uninstall' if you want to keep manual installs.
       # cleanup = "zap";
@@ -35,7 +36,6 @@
       "choose-gui"
       "asmvik/formulae/yabai"
       "btop"
-      "aider"
       "dnstwist"
       "cloudflared"
       # "podman"
