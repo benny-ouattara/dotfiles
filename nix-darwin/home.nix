@@ -246,7 +246,8 @@
       # TERM=xterm-kitty works there. Plain `ssh` is left alone for the
       # tunnel/ControlMaster aliases below and for scripts.
       kssh = "kitten ssh";
-      zj = "zellij";
+      # Reuse one session instead of leaving a randomly named one per launch.
+      zj = "zellij attach -c main";
       cat = "bat";
       tree = "eza --tree";
       ask = "aichat";

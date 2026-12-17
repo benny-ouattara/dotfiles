@@ -117,7 +117,7 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | tree     | eza --tree                       |
 | r        | ranger                           |
 | lg       | lazygit                          |
-| zj       | zellij                           |
+| zj       | zellij attach -c main            |
 | z        | zoxide interactive               |
 | ask      | aichat                           |
 | reload   | exec $SHELL -l                   |
@@ -127,42 +127,32 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 ** Zellij
 Terminal multiplexer. Catppuccin Mocha, compact layout, vim keybindings.
 
-*** Ctrl — direct actions (no mode switch)
-| Key      | Action                    |
-|----------+---------------------------|
-| Ctrl+j/k | Focus pane/tab left/right |
-| Ctrl+1-5 | Jump to tab               |
-| Ctrl+t   | New tab                   |
-| Ctrl+n   | New pane                  |
-| Ctrl+s   | Split right               |
-| Ctrl+p   | Toggle floating panes     |
-| Ctrl+o   | Session manager           |
-| Ctrl+q   | Quit                      |
-| Ctrl+g   | Lock                      |
+All bindings are on Alt or inside a mode; bare Ctrl keys are left to the shell and editors.
 
-*** Alt — direct actions
+*** Alt — direct actions (no mode switch)
 | Key         | Action                   |
 |-------------+--------------------------|
 | Alt+h/j/k/l | Focus pane/tab           |
-| Alt+d       | Split down               |
+| Alt+1-7     | Jump to tab              |
+| Cmd+Shift+j/k | Previous/next pane (kitty sends Alt+Shift+j/k) |
 | Alt+r       | Split right              |
 | Alt+x       | Close pane               |
-| Alt+w       | Close tab                |
 | Alt+z       | Toggle fullscreen (zoom) |
-| Alt+f       | Toggle floating panes    |
+| Alt+v       | Toggle floating panes    |
 | Alt+e       | Embed/float pane         |
 | Alt+/-      | Resize increase/decrease |
 | Alt+[/]     | Previous/next layout     |
+| Alt+u       | Lock / unlock            |
 
 *** Alt — mode leaders
-| Key   | Mode    | Actions                             |
-|-------+---------+-------------------------------------|
-| Alt+p | Pane    | n/d/r/s=new, x=close, f=fullscreen  |
-| Alt+t | Tab     | n=new, x=close, r=rename, 1-7=go    |
-| Alt+n | Resize  | h/j/k/l=grow, H/J/K/L=shrink        |
-| Alt+m | Move    | h/j/k/l=move pane                   |
-| Alt+s | Scroll  | j/k=scroll, d/u=half page, s=search |
-| Alt+o | Session | d=detach, w=session manager         |
+| Key   | Mode    | Actions                                                        |
+|-------+---------+----------------------------------------------------------------|
+| Alt+p | Pane    | n/d/r/s=new, x=close, f=fullscreen, w=floating                 |
+| Alt+t | Tab     | n=new, x=close, r=rename, 1-7=go                               |
+| Alt+n | Resize  | h/j/k/l=grow, H/J/K/L=shrink                                   |
+| Alt+m | Move    | h/j/k/l=move pane                                              |
+| Alt+s | Scroll  | j/k=line, d/u=half page, g/G=top/bottom, s=search, e=in editor |
+| Alt+o | Session | d=detach, w=session manager, q=quit                            |
 
 * File Navigation
 ** fzf

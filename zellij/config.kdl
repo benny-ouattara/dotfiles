@@ -4,13 +4,17 @@ default_layout "compact"
 pane_frames false
 scroll_buffer_size 50000
 session_serialization true
+show_release_notes false
+show_startup_tips false
 
+// Every binding is on Alt or inside a mode. Bare Ctrl keys are left to the
+// shell and editors (Ctrl+g fzf history, Ctrl+n/p in fzf, Ctrl+k kill-line).
 keybinds clear-defaults=true {
     locked {
-        bind "Ctrl g" { SwitchToMode "normal"; }
+        bind "Alt u" { SwitchToMode "normal"; }
     }
 
-    // Pane mode (Alt+p): n/d/r/s=new, x=close, f=fullscreen
+    // Pane mode (Alt+p): n/d/r/s=new, x=close, f=fullscreen, w=floating
     pane {
         bind "n" { NewPane; SwitchToMode "normal"; }
         bind "d" { NewPane "down"; SwitchToMode "normal"; }
@@ -18,6 +22,7 @@ keybinds clear-defaults=true {
         bind "s" { NewPane "stacked"; SwitchToMode "normal"; }
         bind "x" { CloseFocus; SwitchToMode "normal"; }
         bind "f" { ToggleFocusFullscreen; SwitchToMode "normal"; }
+        bind "w" { ToggleFloatingPanes; SwitchToMode "normal"; }
         bind "Alt p" { SwitchToMode "normal"; }
     }
 
@@ -58,29 +63,37 @@ keybinds clear-defaults=true {
         bind "Alt m" { SwitchToMode "normal"; }
     }
 
-    // Scroll mode (Alt+s): j/k=scroll, d/u=half page, s=search
+    // Scroll mode (Alt+s): j/k=line, d/u=half page, PageDown/PageUp=page,
+    // g/G=top/bottom, s=search, e=open scrollback in $EDITOR
     scroll {
-        bind "j" { ScrollDown; }
-        bind "k" { ScrollUp; }
-        bind "d" { HalfPageScrollDown; }
-        bind "u" { HalfPageScrollUp; }
         bind "s" { SwitchToMode "entersearch"; SearchInput 0; }
-        bind "Alt s" { SwitchToMode "normal"; }
+        bind "e" { EditScrollback; SwitchToMode "normal"; }
     }
 
+    // Search mode: n/p=next/previous match, s=new search, c/w/o=options
     search {
-        bind "j" { ScrollDown; }
-        bind "k" { ScrollUp; }
-        bind "d" { HalfPageScrollDown; }
-        bind "u" { HalfPageScrollUp; }
         bind "n" { Search "down"; }
         bind "p" { Search "up"; }
+        bind "s" { SwitchToMode "entersearch"; SearchInput 0; }
         bind "c" { SearchToggleOption "CaseSensitivity"; }
         bind "w" { SearchToggleOption "Wrap"; }
         bind "o" { SearchToggleOption "WholeWord"; }
     }
 
-    // Session mode (Alt+o): d=detach, w=session manager
+    shared_among "scroll" "search" {
+        bind "j" "down" { ScrollDown; }
+        bind "k" "up" { ScrollUp; }
+        bind "d" { HalfPageScrollDown; }
+        bind "u" { HalfPageScrollUp; }
+        bind "PageDown" { PageScrollDown; }
+        bind "PageUp" { PageScrollUp; }
+        bind "g" { ScrollToTop; }
+        bind "G" { ScrollToBottom; }
+        // Leaving returns to the prompt instead of staying scrolled up.
+        bind "esc" "enter" "Alt s" { ScrollToBottom; SwitchToMode "normal"; }
+    }
+
+    // Session mode (Alt+o): d=detach, w=session manager, q=quit
     session {
         bind "d" { Detach; }
         bind "w" {
@@ -90,6 +103,7 @@ keybinds clear-defaults=true {
             }
             SwitchToMode "normal"
         }
+        bind "q" { Quit; }
         bind "Alt o" { SwitchToMode "normal"; }
     }
 
@@ -100,50 +114,39 @@ keybinds clear-defaults=true {
     }
 
     renametab {
+        bind "enter" { SwitchToMode "normal"; }
         bind "esc" { UndoRenameTab; SwitchToMode "tab"; }
         bind "Ctrl c" { SwitchToMode "normal"; }
     }
 
-    // Ctrl — direct actions (no mode switch)
-    shared_except "locked" {
-        bind "Ctrl j" { MoveFocusOrTab "left"; }
-        bind "Ctrl k" { MoveFocusOrTab "right"; }
-        bind "Ctrl 1" { GoToTab 1; }
-        bind "Ctrl 2" { GoToTab 2; }
-        bind "Ctrl 3" { GoToTab 3; }
-        bind "Ctrl 4" { GoToTab 4; }
-        bind "Ctrl 5" { GoToTab 5; }
-        bind "Ctrl t" { NewTab; }
-        bind "Ctrl n" { NewPane; }
-        bind "Ctrl s" { NewPane "right"; }
-        bind "Ctrl p" { ToggleFloatingPanes; }
-        bind "Ctrl o" {
-            LaunchOrFocusPlugin "session-manager" {
-                floating true
-                move_to_focused_tab true
-            }
-        }
-        bind "Ctrl q" { Quit; }
-        bind "Ctrl g" { SwitchToMode "locked"; }
-    }
-
-    // Alt — direct actions
+    // Alt — direct actions (no mode switch). Alt+f and Alt+d are left to the
+    // shell (forward-word, kill-word); closing a tab or quitting needs a mode.
     shared_except "locked" {
         bind "Alt h" { MoveFocusOrTab "left"; }
         bind "Alt j" { MoveFocus "down"; }
         bind "Alt k" { MoveFocus "up"; }
         bind "Alt l" { MoveFocusOrTab "right"; }
-        bind "Alt d" { NewPane "down"; }
+        // Cycle panes in the current tab. kitty sends these for
+        // cmd+shift+j/k (kitty.conf), mirroring cmd+j/k for windows.
+        bind "Alt J" { FocusPreviousPane; }
+        bind "Alt K" { FocusNextPane; }
+        bind "Alt 1" { GoToTab 1; }
+        bind "Alt 2" { GoToTab 2; }
+        bind "Alt 3" { GoToTab 3; }
+        bind "Alt 4" { GoToTab 4; }
+        bind "Alt 5" { GoToTab 5; }
+        bind "Alt 6" { GoToTab 6; }
+        bind "Alt 7" { GoToTab 7; }
         bind "Alt r" { NewPane "right"; }
         bind "Alt x" { CloseFocus; }
-        bind "Alt w" { CloseTab; }
         bind "Alt z" { ToggleFocusFullscreen; }
-        bind "Alt f" { ToggleFloatingPanes; }
+        bind "Alt v" { ToggleFloatingPanes; }
         bind "Alt e" { TogglePaneEmbedOrFloating; }
         bind "Alt +" { Resize "Increase"; }
         bind "Alt -" { Resize "Decrease"; }
         bind "Alt [" { PreviousSwapLayout; }
         bind "Alt ]" { NextSwapLayout; }
+        bind "Alt u" { SwitchToMode "locked"; }
     }
 
     // Alt — mode leaders
@@ -166,17 +169,9 @@ keybinds clear-defaults=true {
         bind "Alt o" { SwitchToMode "session"; }
     }
 
-    // Exit modes
-    shared_except "normal" "locked" "entersearch" "renametab" {
+    // Exit modes. Scroll, search, entersearch and renametab define their own.
+    shared_except "normal" "locked" "scroll" "search" "entersearch" "renametab" {
         bind "esc" { SwitchToMode "normal"; }
         bind "enter" { SwitchToMode "normal"; }
     }
-}
-
-plugins {
-    compact-bar location="zellij:compact-bar"
-    session-manager location="zellij:session-manager"
-    status-bar location="zellij:status-bar"
-    strider location="zellij:strider"
-    tab-bar location="zellij:tab-bar"
 }
