@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <mach/mach.h>
 #include <stdbool.h>
@@ -19,6 +20,12 @@ struct cpu {
 
   char command[256];
 };
+
+// Theme colors come from the environment sketchybarrc exports.
+static inline const char* cpu_color(const char* name) {
+  const char* value = getenv(name);
+  return value ? value : "0xffffffff";
+}
 
 static inline void cpu_init(struct cpu* cpu) {
   cpu->host = mach_host_self();
@@ -59,7 +66,7 @@ static inline void cpu_update(struct cpu* cpu) {
     double total_perc = user_perc + sys_perc;
 
     FILE* file;
-    char line[1024];
+    char line[1024] = "";
 
     file = popen(TOPPROC, "r");
     if (!file) {
@@ -67,8 +74,13 @@ static inline void cpu_update(struct cpu* cpu) {
       return;
     }
 
-    fgets(line, sizeof(line), file);
-    fgets(line, sizeof(line), file);
+    // First line is the ps header, second the top process.
+    if (!fgets(line, sizeof(line), file) || !fgets(line, sizeof(line), file))
+      line[0] = '\0';
+
+    // The label is passed as label='...': drop the newline and any quote.
+    line[strcspn(line, "\n")] = '\0';
+    for (char* c = line; *c; c++) if (*c == '\'') *c = ' ';
 
     char* start = strstr(line, FILTER_PATTERN);
     char topproc[MAX_TOPPROC_LEN + 4];
@@ -94,13 +106,13 @@ static inline void cpu_update(struct cpu* cpu) {
 
     char color[16];
     if (total_perc >= .7) {
-      snprintf(color, 16, "%s", getenv("RED"));
+      snprintf(color, 16, "%s", cpu_color("RED"));
     } else if (total_perc >= .3) {
-      snprintf(color, 16, "%s", getenv("ORANGE"));
+      snprintf(color, 16, "%s", cpu_color("ORANGE"));
     } else if (total_perc >= .1) {
-      snprintf(color, 16, "%s", getenv("YELLOW"));
+      snprintf(color, 16, "%s", cpu_color("YELLOW"));
     } else {
-      snprintf(color, 16, "%s", getenv("LABEL_COLOR"));
+      snprintf(color, 16, "%s", cpu_color("LABEL_COLOR"));
     }
 
     snprintf(cpu->command, 256, "--push cpu.sys %.2f "

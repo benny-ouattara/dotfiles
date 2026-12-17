@@ -10,11 +10,11 @@ PLUGIN_DIR="$CONFIG_DIR/plugins" # Directory where all the plugin scripts are st
 FONT="SF Pro" # Needs to have Regular, Bold, Semibold, Heavy and Black variants
 PADDINGS=3 # All paddings use this value (icon, label, background)
 
-# Setting up and starting the helper process
+# Setting up and starting the helper process. sketchybar-helper is built from
+# ./helper by nix-darwin (kite.nix); rebuild the system after editing it.
 HELPER=git.felix.helper
-killall helper
-(cd $CONFIG_DIR/helper && make)
-$CONFIG_DIR/helper/helper $HELPER > /dev/null 2>&1 &
+killall sketchybar-helper > /dev/null 2>&1
+sketchybar-helper $HELPER > /dev/null 2>&1 &
 
 # Unload the macOS on screen indicator overlay for volume change
 launchctl unload -F /System/Library/LaunchAgents/com.apple.OSDUIHelper.plist > /dev/null 2>&1 &
@@ -82,5 +82,9 @@ source "$ITEM_DIR/cpu.sh"
 
 # Forcing all item scripts to run (never do this outside of sketchybarrc)
 sketchybar --update
+
+# The yabai item ignores the forced update above, so fill in the per-space
+# app icons explicitly; otherwise they stay blank after a reload.
+sketchybar --trigger windows_on_spaces
 
 echo "sketchybar configuration loaded.."

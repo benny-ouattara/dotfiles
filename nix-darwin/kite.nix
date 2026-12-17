@@ -22,6 +22,13 @@ let
   # Homebrew prefix is user-writable, so an unpinned NOPASSWD rule would let
   # any user process replace the binary and run it as root. After
   # `brew upgrade yabai`, refresh with `up yabai-hash` and rebuild.
+  # CPU graph helper for sketchybar, started from sketchybarrc.
+  sketchybar-helper = pkgs.stdenv.mkDerivation {
+    name = "sketchybar-helper";
+    src = ../sketchybar/helper;
+    buildPhase = "$CC -std=c99 -O3 helper.c -o sketchybar-helper";
+    installPhase = "install -Dm755 sketchybar-helper $out/bin/sketchybar-helper";
+  };
   yabai-sha256 = "372ad557a7c54a6199a78dcbcefe5b60fd0224e5c1f5139cfaed00dfdaa44501";
 in
 {
@@ -271,6 +278,7 @@ in
     pkgs.hydroxide
     pkgs.gcc
     pkgs.custom-scripts
+    sketchybar-helper
     pkgs.fontconfig
     pkgs.inetutils
     pkgs.nodejs
@@ -279,9 +287,15 @@ in
   fonts.packages = with pkgs; [
     nerd-fonts.iosevka
     nerd-fonts.iosevka-term
+    # Per-space app icons in sketchybar (plugins/icon_map.sh maps to it).
+    sketchybar-app-font
   ];
 
   services.sketchybar.enable = true;
+  launchd.user.agents.sketchybar.serviceConfig = {
+    StandardErrorPath = log-dir + "/sketchybar.err.log";
+    StandardOutPath = log-dir + "/sketchybar.out.log";
+  };
   services = {
     skhd = {
       enable = true;

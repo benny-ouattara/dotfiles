@@ -39,26 +39,25 @@ window_state() {
 }
 
 windows_on_spaces () {
-  CURRENT_SPACES="$(yabai -m query --displays | jq -r '.[].spaces | @sh')"
-
   args=(--set spaces_bracket drawing=off
         --set '/space\..*/' background.drawing=on
         --animate sin 10)
 
-  while read -r line
+  # One query for every window, and icon_map.sh sourced rather than forked:
+  # this runs on every space change, so a query per space plus a process per
+  # window adds up.
+  strips=()
+  while IFS=$'\t' read -r space app
   do
-    for space in $line
-    do
-      icon_strip=" "
-      apps=$(yabai -m query --windows --space $space | jq -r ".[].app")
-      if [ "$apps" != "" ]; then
-        while IFS= read -r app; do
-          icon_strip+=" $($CONFIG_DIR/plugins/icon_map.sh "$app")"
-        done <<< "$apps"
-      fi
-      args+=(--set space.$space label="$icon_strip" label.drawing=on)
-    done
-  done <<< "$CURRENT_SPACES"
+    [ -n "$space" ] || continue
+    source "$CONFIG_DIR/plugins/icon_map.sh" "$app" > /dev/null
+    strips[$space]+=" $icon_result"
+  done <<< "$(yabai -m query --windows | jq -r '.[] | "\(.space)\t\(.app)"')"
+
+  for space in $(yabai -m query --spaces | jq -r '.[].index')
+  do
+    args+=(--set space.$space label=" ${strips[$space]}" label.drawing=on)
+  done
 
   sketchybar -m "${args[@]}"
 }

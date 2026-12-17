@@ -4,6 +4,7 @@ GIT_HOOKS := $(shell git -C $(shell dirname $(realpath $(lastword $(MAKEFILE_LIS
 LOG_FILE  := $(HOME)/.logs/nix_telemetry.csv
 LOGS := $(HOME)/.logs/mcron.out.log $(HOME)/.logs/mcron.err.log \
         $(HOME)/.logs/skhd.out.log $(HOME)/.logs/skhd.err.log \
+        $(HOME)/.logs/sketchybar.out.log $(HOME)/.logs/sketchybar.err.log \
         /usr/local/var/log/yabai/yabai.out.log /usr/local/var/log/yabai/yabai.err.log
 
 # Binaries

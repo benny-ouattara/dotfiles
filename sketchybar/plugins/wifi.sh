@@ -2,8 +2,10 @@
 
 update() {
   source "$CONFIG_DIR/icons.sh"
-  INFO=$(networksetup -getairportnetwork en0 | sed 's/Current Wi-Fi Network: //')
-  IP=$(ipconfig getifaddr en0)
+  DEVICE=$(networksetup -listallhardwareports | awk '/Hardware Port: Wi-Fi/ { getline; print $2 }')
+  DEVICE=${DEVICE:-en0}
+  INFO=$(networksetup -getairportnetwork "$DEVICE" | sed 's/Current Wi-Fi Network: //')
+  IP=$(ipconfig getifaddr "$DEVICE")
   if [ -n "$IP" ]; then
     ICON="$WIFI_CONNECTED"
     LABEL="$INFO ($IP)"

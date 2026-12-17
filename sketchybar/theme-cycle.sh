@@ -23,7 +23,4 @@ echo "$NEXT" > "$STATE_FILE"
 
 # Reload sketchybar to pick up the new theme
 sketchybar --reload
-
-# Notify
-sketchybar --trigger theme_changed
 echo "Theme: $NEXT"

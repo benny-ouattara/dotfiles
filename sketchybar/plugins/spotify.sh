@@ -1,5 +1,7 @@
 #!/bin/bash
 
+COVER_FILE="${TMPDIR:-/tmp}/sketchybar-spotify-cover.jpg"
+
 next ()
 {
   osascript -e 'tell application "Spotify" to play next track'
@@ -54,7 +56,7 @@ update ()
 
   args=()
   if [ $PLAYING -eq 0 ]; then
-    curl -s --max-time 20 "$COVER" -o /tmp/cover.jpg
+    curl -s --max-time 20 "$COVER" -o "$COVER_FILE"
     if [ "$ARTIST" == "" ]; then
       args+=(--set spotify.title label="$TRACK"
              --set spotify.album label="Podcast"
@@ -67,7 +69,7 @@ update ()
     args+=(--set spotify.play icon=􀊆
            --set spotify.shuffle icon.highlight=$SHUFFLE
            --set spotify.repeat icon.highlight=$REPEAT
-           --set spotify.cover background.image="/tmp/cover.jpg"
+           --set spotify.cover background.image="$COVER_FILE"
                                background.color=0x00000000
            --set spotify.anchor drawing=on                      )
   else
@@ -90,13 +92,16 @@ scroll() {
   DURATION_MS=$(osascript -e 'tell application "Spotify" to get duration of current track')
   DURATION=$((DURATION_MS/1000))
 
+  # Nothing loaded: no duration to divide by.
+  [ "${DURATION:-0}" -gt 0 ] 2>/dev/null || return 0
+
   FLOAT="$(osascript -e 'tell application "Spotify" to get player position')"
   TIME=${FLOAT%.*}
-  
+
   sketchybar --animate linear 10 \
              --set spotify.state slider.percentage="$((TIME*100/DURATION))" \
-                                 icon="$(date -r $TIME +'%M:%S')" \
-                                 label="$(date -r $DURATION +'%M:%S')"
+                                 icon="$(/bin/date -r $TIME +'%M:%S')" \
+                                 label="$(/bin/date -r $DURATION +'%M:%S')"
 }
 
 mouse_clicked () {

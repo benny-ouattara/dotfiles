@@ -34,6 +34,8 @@
 
     brews = [
       "choose-gui"
+      # Output-device picker on the sketchybar volume icon (right click).
+      "switchaudio-osx"
       "asmvik/formulae/yabai"
       "btop"
       "dnstwist"
