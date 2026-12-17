@@ -187,6 +187,7 @@ in
     pkgs.rlwrap
     pkgs.inetutils
     pkgs.m-cli
+    pkgs.darwin.trash # `trash`: move to the macOS Trash (ranger's dD)
     pkgs.fontconfig
 
     # Local packages: scripts/ and the sketchybar CPU helper

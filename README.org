@@ -172,8 +172,8 @@ Tree-based fuzzy file explorer. Catppuccin Mocha, Nerd Font icons, git status. M
 
 ** Ranger
 Three-column file manager with image preview via Kitty.
-- =ee= opens in emacsclient
-- =dD= moves to trash
+- =ee= opens in =$EDITOR=
+- =dD= moves to the macOS Trash, =X= extracts an archive
 - =Ctrl+f= fzf fuzzy find
 - =gd/gs/go/gc/gD/gm= quick navigation (Downloads, Sync, org, Code, dotfiles, mail)
 - =mk/mf= mkdir/touch
