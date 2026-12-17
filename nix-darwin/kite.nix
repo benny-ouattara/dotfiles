@@ -17,10 +17,12 @@ let
     export MAIL_LOG_DIR="${log-dir}"
     ${builtins.readFile ./scripts/sync-mail.sh}
   '';
-  # sha256 of /usr/local/bin/yabai, pinned in the sudoers rule below. The
-  # Homebrew prefix is user-writable, so an unpinned NOPASSWD rule would let
-  # any user process replace the binary and run it as root. After
-  # `brew upgrade yabai`, refresh with `up yabai-hash` and rebuild.
+  # marimo (Python notebooks). nixpkgs' package does not build on
+  # x86_64-darwin (its arrow-cpp dependency is marked broken), so run it through uv
+  # Per-notebook dependencies: `marimo edit --sandbox`.
+  marimo = pkgs.writeShellScriptBin "marimo" ''
+    exec ${pkgs.uv}/bin/uvx --from "marimo[sql]==0.25.2" --with ruff marimo "$@"
+  '';
   # `kite-backup`: on PATH for manual runs and restores, and run daily by the
   # launchd agent below. /usr/bin supplies the system ssh that restic's sftp
   # backend shells out to.
@@ -218,7 +220,6 @@ in
     pkgs.emacs-lsp-booster
 
     # Git
-    pkgs.lazygit
     pkgs.github-cli
     pkgs.difftastic
 
@@ -258,6 +259,7 @@ in
 
     # Other languages
     pkgs.uv
+    marimo
     pkgs.nodejs
     pkgs.guile
 

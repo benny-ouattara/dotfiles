@@ -41,7 +41,6 @@
           discord
           proton-vpn
           proton-pass
-          lazygit
           nerd-fonts.hack
           # Guix profile font dirs have mtime 1, so Nix's fontconfig never
           # notices new fonts; guix home runs this when fonts change

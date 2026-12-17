@@ -14,7 +14,7 @@ nix-darwin/
   flake.nix        Entry point
   kite.nix         System packages, services, macOS defaults
   home.nix         Home Manager: git, zsh, fzf, ssh, direnv, starship, zoxide
-  brew.nix         Homebrew casks and formulae (GUI apps, emacs-plus)
+  brew.nix         Homebrew casks and formulae (GUI apps, Emacs)
   overlays/        Custom Nix overlays (scripts)
   scripts/         System scripts (mail sync, diagnostics, etc.)
 #+end_example
@@ -116,7 +116,6 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | ls       | eza                              |
 | tree     | eza --tree                       |
 | r        | ranger                           |
-| lg       | lazygit                          |
 | zj       | zellij attach -c main            |
 | z        | zoxide interactive               |
 | ask      | aichat                           |
@@ -216,7 +215,6 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | zoxide     | Smart cd                     | z          |
 | broot      | Tree explorer                | Ctrl+X Ctrl+B |
 | ranger     | File manager                 | r          |
-| lazygit    | Git TUI                      | lg, Ctrl+O |
 | btop       | System monitor               |            |
 | dust       | Disk usage                   |            |
 | procs      | Process viewer               |            |
@@ -224,6 +222,7 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | hexyl      | Hex viewer                   |            |
 | hwatch     | Watch with history           |            |
 | glow       | Markdown renderer            |            |
+| marimo     | Python notebooks (via uv)    |            |
 | difftastic | Structural diff              | git dft    |
 | bandwhich  | Network bandwidth monitor    |            |
 | zellij     | Terminal multiplexer         |            |

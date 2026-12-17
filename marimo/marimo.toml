@@ -1,0 +1,23 @@
+# marimo user config. Only settings that differ from the defaults are listed;
+# `marimo config show` prints the full effective configuration.
+# Note: changing settings in marimo's UI rewrites this file.
+
+[keymap]
+preset = "vim"
+
+[display]
+# Follow macOS, which is set to Dark.
+theme = "system"
+
+[save]
+# Uses ruff, which the `marimo` wrapper in nix-darwin/kite.nix installs
+# alongside marimo.
+format_on_save = true
+
+[runtime]
+# When an imported module changes on disk, mark the cells using it as stale
+# rather than leaving them silently out of date.
+auto_reload = "lazy"
+
+[package_management]
+manager = "uv"

@@ -241,7 +241,6 @@
       aider = "OLLAMA_API_BASE=\"http://otter:11434\" aider";
       snore = "sudo -v; while true; do sudo -n true; sleep 60; kill -0 \"$$\" || exit; done 2>/dev/null &";
       r = "ranger";
-      lg = "lazygit";
       # ssh that installs kitty's terminfo on the remote first, so
       # TERM=xterm-kitty works there. Plain `ssh` is left alone for the
       # tunnel/ControlMaster aliases below and for scripts.
