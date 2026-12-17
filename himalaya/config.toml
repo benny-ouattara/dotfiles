@@ -1,5 +1,9 @@
 display-name = "Ben A."
 
+# Layout note: the sending backend must be [accounts.<name>.message.send.backend].
+# himalaya silently ignores unknown tables, so a misplaced section configures
+# nothing; `himalaya account list` shows which backends were actually read.
+
 ################################ PERSONAL GMAIL ##############################################
 
 [accounts.gmail]
@@ -15,7 +19,12 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/gmail"
 
+# Gmail and Proton Bridge file sent mail themselves; a second copy from
+# himalaya would duplicate it.
 [accounts.gmail.message.send]
+save-copy = false
+
+[accounts.gmail.message.send.backend]
 type = "smtp"
 host = "smtp.gmail.com"
 port = 587
@@ -28,6 +37,9 @@ auth.cmd = "pass Email/gmail"
 inbox = "INBOX"
 sent = "[Gmail]/Sent Mail"
 all = "[Gmail]/All Mail"
+drafts = "[Gmail]/Drafts"
+trash = "[Gmail]/Trash"
+spam = "[Gmail]/Spam"
 
 ################################# PROTONMAIL ##############################################
 
@@ -43,12 +55,19 @@ encryption.type = "none"
 auth.type = "password"
 auth.cmd = "pass Email/proton"
 
+# Gmail and Proton Bridge file sent mail themselves; a second copy from
+# himalaya would duplicate it.
 [accounts.protonmail.message.send]
+save-copy = false
+
+[accounts.protonmail.message.send.backend]
 type = "smtp"
 host = "127.0.0.1"
 port = 1025
 login = "ben.abubakar@proton.me"
-encryption.type = "start-tls"
+# Proton Bridge on localhost, same as the IMAP side. Its certificate is
+# self-signed and himalaya rejects it under STARTTLS.
+encryption.type = "none"
 auth.type = "password"
 auth.cmd = "pass Email/proton"
 
@@ -73,12 +92,19 @@ encryption.type = "none"
 auth.type = "password"
 auth.cmd = "pass Email/jfund"
 
+# Gmail and Proton Bridge file sent mail themselves; a second copy from
+# himalaya would duplicate it.
 [accounts.jfund.message.send]
+save-copy = false
+
+[accounts.jfund.message.send.backend]
 type = "smtp"
 host = "127.0.0.1"
 port = 1025
 login = "jazafund@proton.me"
-encryption.type = "start-tls"
+# Proton Bridge on localhost, same as the IMAP side. Its certificate is
+# self-signed and himalaya rejects it under STARTTLS.
+encryption.type = "none"
 auth.type = "password"
 auth.cmd = "pass Email/jfund"
 
@@ -103,7 +129,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-support.message.send]
+[accounts.jcash-support.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -117,6 +143,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC OPS ##############################################
 
@@ -132,7 +159,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-ops.message.send]
+[accounts.jcash-ops.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -146,6 +173,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC COMPLIANCE ##############################################
 
@@ -161,7 +189,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-compliance.message.send]
+[accounts.jcash-compliance.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -175,6 +203,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC INFO ##############################################
 
@@ -190,7 +219,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-info.message.send]
+[accounts.jcash-info.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -204,6 +233,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC FRAUD ##############################################
 
@@ -219,7 +249,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-fraud.message.send]
+[accounts.jcash-fraud.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -233,6 +263,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC HR ##############################################
 
@@ -248,7 +279,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-hr.message.send]
+[accounts.jcash-hr.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -262,6 +293,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC SALES ##############################################
 
@@ -277,7 +309,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-sales.message.send]
+[accounts.jcash-sales.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -291,6 +323,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JC SYSTEM ##############################################
 
@@ -306,7 +339,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jcash"
 
-[accounts.jcash-system.message.send]
+[accounts.jcash-system.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -320,6 +353,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JGROUP BEN ##############################################
 
@@ -335,7 +369,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jgroup"
 
-[accounts.jgroup-ben.message.send]
+[accounts.jgroup-ben.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -349,6 +383,7 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
 
 ################################ JGROUP SYSTEM ##############################################
 
@@ -364,7 +399,7 @@ encryption.type = "tls"
 auth.type = "password"
 auth.cmd = "pass Email/jgroup"
 
-[accounts.jgroup-system.message.send]
+[accounts.jgroup-system.message.send.backend]
 type = "smtp"
 host = "heracles.mxrouting.net"
 port = 587
@@ -378,3 +413,4 @@ inbox = "INBOX"
 sent = "Sent"
 drafts = "Drafts"
 trash = "Trash"
+spam = "Junk"
