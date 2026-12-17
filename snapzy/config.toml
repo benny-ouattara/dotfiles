@@ -7,7 +7,7 @@ appearance = "system"
 play_sounds = true
 url_scheme_enabled = true
 show_menu_bar_icon = true
-start_at_login = false
+start_at_login = true
 export_location = "~/Desktop/Snapzy"
 
 [updates]
