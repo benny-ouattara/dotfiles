@@ -2,13 +2,14 @@
 FLAKE_DIR := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 GIT_HOOKS := $(shell git -C $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST)))) rev-parse --absolute-git-dir)/hooks
 LOG_FILE  := $(HOME)/.logs/nix_telemetry.csv
-LOGS := $(HOME)/.logs/mcron.out.log $(HOME)/.logs/mcron.err.log /tmp/yabai.err.log /tmp/skhd.err.log
+LOGS := $(HOME)/.logs/mcron.out.log $(HOME)/.logs/mcron.err.log \
+        $(HOME)/.logs/skhd.out.log $(HOME)/.logs/skhd.err.log \
+        /usr/local/var/log/yabai/yabai.out.log /usr/local/var/log/yabai/yabai.err.log
 
 # Binaries
 MAKE         ?= make
 SHELL        := $(shell which bash)
 DARWIN_REB   := $(shell which darwin-rebuild 2>/dev/null || echo "/run/current-system/sw/bin/darwin-rebuild")
-HOME_MAN     := $(HOME)/.nix-profile/bin/home-manager
 BREW         := /usr/local/bin/brew
 
 
@@ -30,32 +31,25 @@ check-sudo:
 
 ## --- Core Deployment ---
 
-all: darwin home ## Reconfigure both Darwin (System) and Home-Manager
+# Home-Manager is a nix-darwin module here, so the system switch applies both.
+all: darwin ## Reconfigure Darwin (System) and Home-Manager
 
-darwin: ## Reconfigure nix-darwin (System level)
+darwin: ## Reconfigure nix-darwin and Home-Manager
 	@echo "$(CYAN)>>> Building Darwin System...$(RESET)"
 	@sudo -v
-	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#kite --impure
+	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#kite
 	@echo "Darwin generation: $$($(DARWIN_REB) --list-generations | tail -1)"
-
-home: ## Reconfigure home-manager (User level)
-	@echo "$(CYAN)>>> Applying Home-Manager via Flake...$(RESET)"
-	@nix run github:nix-community/home-manager -- switch --flake $(FLAKE_DIR)#kite
 
 ## --- Flake Profiles ---
 
-kite: check-sudo ## Switch to 'kite' flake profile (Impure)
+kite: check-sudo ## Switch to 'kite' flake profile
 	@echo "$(CYAN)>>> Applying Kite Flake (kite)...$(RESET)"
-	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#kite --impure
-
-onyx: check-sudo ## Switch to 'onyx' flake profile (Impure)
-	@echo "$(CYAN)>>> Applying Onyx Flake (zo)...$(RESET)"
-	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#onyx --impure
+	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#kite
 
 %!: ## Suffix with ! to run a profile (e.g., make kite!)
 	@echo "$(CYAN)>>> Activating profile: $*...$(RESET)"
 	@sudo -v
-	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#$* --impure --show-trace
+	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#$* --show-trace
 
 ## --- Services & Window Management ---
 
@@ -70,15 +64,15 @@ restart-yabai: ## Restart yabai
 	@launchctl kickstart -k gui/$(shell id -u)/homebrew.mxcl.yabai 2>/dev/null || true
 
 restart-%: ## Restart a service (e.g., make restart-yabai)
-	@echo "$(CYAN)>>> High-kick $*(RESET)"
+	@echo "$(CYAN)>>> Restarting $*...$(RESET)"
 	@launchctl kickstart -k gui/$(shell id -u)/org.nixos.$* 2>/dev/null || \
 	 launchctl kickstart -k gui/$(shell id -u)/homebrew.mxcl.$*
 
 ## --- Maintenance ---
 
-build: ## Dry build current directory and cleanup results(e.g make build PATH=test.nix)
+build: ## Dry build a nix file and cleanup results (Usage: make build FILE=test.nix)
 	@echo "$(CYAN)>>> Running nix build...$(RESET)"
-	@nix build -f $(PATH)
+	@nix build -f $(FILE)
 	@rm -f result*
 
 gc: ## Collect Nix garbage and delete old generations
@@ -144,8 +138,11 @@ status: check-sudo ## Complete system health dashboard for Kite
 	@echo "$(CYAN)--- Recent Telemetry ---$(RESET)"
 	@if [ -f $(LOG_FILE) ]; then tail -n 5 $(LOG_FILE) | column -t -s ','; fi
 
-why: ## Explain why a path is in the store (Usage: make why PKG=...)
-	@nix-store --query --referrers-closure $(shell readlink $(shell which PKG))
+why: ## Explain why the system depends on a command (Usage: make why PKG=...)
+	@nix why-depends /run/current-system $$(realpath $$(which $(PKG)))
+
+yabai-hash: ## Print yabai's sha256 for the sudoers rule in kite.nix
+	@shasum -a 256 /usr/local/bin/yabai | cut -d' ' -f1
 
 install-hooks: ## Install git pre-commit hooks
 	@echo "Installing git hooks..."
@@ -155,7 +152,7 @@ install-hooks: ## Install git pre-commit hooks
 
 dry-run: ## Show what would change in the next switch
 	@echo "$(CYAN)>>> Building new derivation (without activating)...$(RESET)"
-	$(eval NEW_PATH := $(shell nix build $(FLAKE_DIR)#darwinConfigurations.kite.system --no-link --print-out-paths --impure))
+	$(eval NEW_PATH := $(shell nix build $(FLAKE_DIR)#darwinConfigurations.kite.system --no-link --print-out-paths))
 	$(eval OLD_PATH := $(shell readlink /run/current-system))
 	@echo "$(CYAN)>>> Comparing current system to $(NEW_PATH)...$(RESET)"
 	@nix shell nixpkgs#nix-diff -c nix-diff $(OLD_PATH) $(NEW_PATH)
@@ -213,11 +210,11 @@ remote-build: ## Build the current flake on a remote Linux machine (Otter)
 
 bench-keys: ## Verify keyboard repeat rates match Nix config
 	@echo "$(CYAN)>>> Running Keyboard Benchmark...$(RESET)"
-	@nix shell nixpkgs#coreutils --command bash -c "$(key-benchmark)"
+	@sh $(FLAKE_DIR)/scripts/key-bench.sh
 
 health-wm: ## Check if yabai has proper macOS permissions
 	@echo "$(CYAN)>>> Checking Window Manager Health...$(RESET)"
-	@$(wm-health-check)
+	@sh $(FLAKE_DIR)/scripts/wm-health.sh
 
 trace: ## Trace why a package is in your system (Usage: make trace PKG=...)
 	@echo "$(CYAN)>>> Finding paths that depend on $(PKG)...$(RESET)"

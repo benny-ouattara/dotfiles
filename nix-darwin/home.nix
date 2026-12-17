@@ -20,6 +20,11 @@
   # changes in each release.
   home.stateVersion = "23.11";
 
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    VISUAL = "nvim";
+  };
+
   home.sessionPath = [
     "$HOME/.local/bin"
     "$HOME/.emacs.d/bin"
@@ -74,6 +79,14 @@
   programs.direnv = {
     enable = true;
     enableZshIntegration = true;
+    nix-direnv.enable = true;
+  };
+
+  programs.atuin = {
+    enable = true;
+    enableZshIntegration = true;
+    # Ctrl-R only; leave the up arrow as plain history.
+    flags = [ "--disable-up-arrow" ];
   };
 
   programs.bash = {
@@ -92,12 +105,12 @@
         amend = "commit --amend -C HEAD";
         b = "branch --color -v";
         ca = "commit --amend";
-        clone = "clone --recursive";
         co = "checkout";
         cp = "cherry-pick";
         dc = "diff --cached";
         dh = "diff HEAD";
         ds = "diff --staged";
+        dft = "difftool";
         undo = "reset --soft HEAD^";
         w = "status -sb";
         l =
@@ -109,6 +122,18 @@
       gpg.format = "openpgp";
       gpg.openpgp.program = "gpg";
       pull.rebase = true;
+      push.autoSetupRemote = true;
+      fetch.prune = true;
+      rebase.autoStash = true;
+      rerere.enabled = true;
+      merge.conflictStyle = "zdiff3";
+      branch.sort = "-committerdate";
+
+      # `git dft` shows a structural diff; plain `git diff` is unchanged.
+      diff.tool = "difftastic";
+      difftool.prompt = false;
+      difftool.difftastic.cmd = "${pkgs.difftastic}/bin/difft \"$LOCAL\" \"$REMOTE\"";
+      pager.difftool = true;
 
       color = {
         status = "auto";
@@ -183,6 +208,9 @@
   programs.zsh = {
     enable = true;
     enableCompletion = true;
+    # The only compinit call; a second one in initContent used to rebuild
+    # .zcompdump on every startup (~2.8s per shell).
+    completionInit = "autoload -U compinit && compinit -i";
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     dotDir = "${config.xdg.configHome}/zsh";
@@ -206,9 +234,6 @@
       ALTERNATE_EDITOR = "${pkgs.vim}/bin/vi";
       LC_CTYPE = "en_US.UTF-8";
       LESS = "-FRSXM";
-      PROMPT = "%m %~ $ ";
-      PROMPT_DIRTRIM = "2";
-      RPROMPT = "";
       WORDCHARS = "";
     };
 
@@ -219,11 +244,6 @@
       lg = "lazygit";
       zj = "zellij";
       cat = "bat";
-      du = "dust";
-      ps = "procs";
-      top = "btm";
-      find = "fd";
-      diff = "difft";
       tree = "eza --tree";
       ask = "aichat";
       think = "aichat --model ollama:mistral:latest";
@@ -241,14 +261,12 @@
       oc-dash = "ssh -f oc-tunnel && open http://localhost:18789";
     };
 
-    initContent = lib.mkBefore ''
+    initContent = lib.mkMerge [
+      (lib.mkBefore ''
       # Prevent duplicate entries in PATH
       typeset -U path
 
       ZSH_DISABLE_COMPFIX=true
-
-      # export PATH=/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:$HOME/.jenv/bin:$HOME/.local/bin:$HOME/.emacs.d/bin:${pkgs.custom-scripts}/bin:$PATH
-      export PATH=$PATH:${config.home.homeDirectory}/nix-darwin/scripts
 
       export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
       # source /nix/var/nix/profiles/per-user/$USER/profile/etc/profile.d/nix.sh
@@ -257,36 +275,32 @@
          eval "$(jenv init -)"
       fi
 
-      export EDITOR=nvim
-      export VISUAL=nvim
+    '')
 
-      source ${pkgs.nix-index}/etc/profile.d/command-not-found.sh
-
-      # Suppress the 'no such file' error during startup
-      # This ignores the specific brew error while we fix the underlying symlink
-      autoload -Uz compinit
-      compinit -i -u # -i ignores insecure files, -u ignores the 'site-functions' check if empty
-
+      # Default order, so this runs after the fzf integration has defined
+      # the widgets.
+      ''
       # Re-bind the widgets to available Ctrl keys
       # Ctrl-F: Find Files (Replacing Ctrl-T)
       # Ctrl-G: Get History (Replacing Ctrl-R)
       # Ctrl-B: Browse/CD (Replacing Alt-C)
 
-      source "${pkgs.fzf}/share/fzf/completion.zsh"
-      source "${pkgs.fzf}/share/fzf/key-bindings.zsh"
       bindkey '^F' fzf-file-widget      # Ctrl + F
       bindkey '^G' fzf-history-widget   # Ctrl + G
       bindkey '^B' fzf-cd-widget        # Ctrl + B
 
-      # Ctrl+X: open broot and cd into selected dir
+      # Ctrl+X Ctrl+B: open broot and cd into selected dir. Not bare Ctrl+X:
+      # that is a prefix key (^X^E, ^Xu, ...), so zsh would wait out
+      # KEYTIMEOUT before firing.
       function _broot_widget() {
         local dir=$(broot --only-folders --cmd ':print_path')
         if [ -n "$dir" ]; then cd "$dir"; fi
         zle reset-prompt
       }
       zle -N _broot_widget
-      bindkey '^X' _broot_widget
-    '';
+      bindkey '^X^B' _broot_widget
+      ''
+    ];
   };
 
   programs.ssh = {
@@ -298,7 +312,6 @@
     settings = {
       "*" = {
         HashKnownHosts = true;
-        ForwardAgent = true;
         ServerAliveInterval = 60;
 
         UseKeychain = "no";
@@ -311,6 +324,9 @@
 
       "otter" = {
         User = "ben";
+        # Only here: a forwarded agent can be used by root on the remote, so
+        # it is not enabled for dev/ops/prod.
+        ForwardAgent = true;
         Compression = true;
         ServerAliveInterval = 15;
         ServerAliveCountMax = 3;

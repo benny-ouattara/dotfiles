@@ -1,16 +1,18 @@
 # emacs and terminal
-cmd - return : open -n /Applications/kitty.app
-cmd + ctrl - d :  emacsclient -c -e '(dired "~")'
-cmd + ctrl - i :  emacsclient -c -e '(elfeed)'
-cmd + ctrl - m :  emacsclient -c -e '(=notmuch)'
-cmd + ctrl - a : emacsclient -c -e '(org-agenda)'
+# --single-instance hands the window to the running kitty instead of
+# cold-starting a new process each time.
+cmd - return : open -n /Applications/kitty.app --args --single-instance -d ~
+cmd + ctrl - d :  emacsclient -a '' -c -e '(dired "~")'
+cmd + ctrl - i :  emacsclient -a '' -c -e '(elfeed)'
+cmd + ctrl - m :  emacsclient -a '' -c -e '(=notmuch)'
+cmd + ctrl - a : emacsclient -a '' -c -e '(org-agenda)'
 
 # use ranger in kitty for image support
-cmd + ctrl - v : open -n /Applications/kitty.app --args command ranger
+cmd + ctrl - v : open -n /Applications/kitty.app --args --single-instance -d ~ command ranger
 
 cmd - e : /usr/local/bin/emacs
 cmd - b : open -na "Brave Browser"
-cmd + ctrl - y : emacsclient -c -e '(find-file "~/Sync/org")'
+cmd + ctrl - y : emacsclient -a '' -c -e '(find-file "~/Sync/org")'
 cmd + ctrl - c : ~/.emacs.d/bin/org-capture
 
 # focus window
@@ -20,6 +22,10 @@ cmd + ctrl - l : yabai -m window --ratio rel:0.05
 cmd - k : yabai -m window --focus next
 cmd + ctrl - 0x21 : yabai -m window --focus stack.prev # this is [
 cmd + ctrl - 0x1E : yabai -m window --focus stack.next # this is ]
+
+# focus display
+cmd + ctrl - 0x2B : yabai -m display --focus prev # this is ,
+cmd + ctrl - 0x2F : yabai -m display --focus next # this is .
 
 # swap instead of warp
 cmd + ctrl - j : yabai -m window --swap west

@@ -1,37 +1,36 @@
 #!/usr/bin/env sh
 
+# The homebrew launchd service starts yabai without the Nix profile on PATH,
+# and signal actions inherit yabai's environment, not this script's. Export
+# for the commands below and use absolute paths inside signal actions.
+export PATH="/run/current-system/sw/bin:/usr/local/bin:$PATH"
+SKETCHYBAR=/run/current-system/sw/bin/sketchybar
+
 # Unload the macOS WindowManager process
 launchctl unload -F /System/Library/LaunchAgents/com.apple.WindowManager.plist > /dev/null 2>&1 &
 
-sudo yabai --load-sa
-yabai -m signal --add event=dock_did_restart action="sudo yabai --load-sa"
-yabai -m signal --add event=window_focused action="sketchybar --trigger window_focus"
+# Passwordless via the sudoers rule in nix-darwin/kite.nix.
+sudo /usr/local/bin/yabai --load-sa
+yabai -m signal --add event=dock_did_restart action="sudo /usr/local/bin/yabai --load-sa"
+yabai -m signal --add event=window_focused action="$SKETCHYBAR --trigger window_focus"
 yabai -m signal --add event=display_added action="sleep 2 && $HOME/.config/yabai/create_spaces.sh"
 yabai -m signal --add event=display_removed action="sleep 1 && $HOME/.config/yabai/create_spaces.sh"
-yabai -m signal --add event=window_created action="sketchybar --trigger windows_on_spaces"
-yabai -m signal --add event=window_destroyed action="sketchybar --trigger windows_on_spaces"
+yabai -m signal --add event=window_created action="$SKETCHYBAR --trigger windows_on_spaces"
+yabai -m signal --add event=window_destroyed action="$SKETCHYBAR --trigger windows_on_spaces"
 
 $HOME/.config/yabai/create_spaces.sh
 
 yabai -m config external_bar               all:35:0     \
-                window_border              on           \
                 mouse_follows_focus        off          \
                 focus_follows_mouse        off          \
                 window_zoom_persist        off          \
                 window_placement           second_child \
-                window_topmost             off          \
                 window_shadow              float        \
                 window_opacity             off          \
                 window_opacity_duration    0.0          \
                 active_window_opacity      1.0          \
                 normal_window_opacity      0.0          \
-                window_border_width        2            \
-                window_border_hidpi        off          \
-                window_border_radius       11           \
-                window_border_blur         off          \
-                window_animation_duration  0.3          \
-                active_window_border_color 0xffe1e3e4   \
-                normal_window_border_color 0xff494d64   \
+                window_animation_duration  0.0          \
                 insert_feedback_color      0xff9dd274   \
                 split_ratio                0.50         \
                 auto_balance               off          \

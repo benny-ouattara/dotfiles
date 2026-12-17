@@ -50,7 +50,9 @@ if [ "$synced" -eq 0 ]; then
 fi
 
 notmuch new
-afew -n -t
+# afew 3.0.1 imports the deprecated pkg_resources; the resulting UserWarning
+# was most of mcron.err.log.
+PYTHONWARNINGS="ignore::UserWarning" afew -n -t
 
 # Tags live only in the Xapian DB and are not re-downloadable; keep 14.
 today=$(date +%F)

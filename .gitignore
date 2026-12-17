@@ -60,3 +60,5 @@ zellij/config.kdl.bak
 .claude/settings.local.json
 .android/
 homebrew/trust.json.lock
+atuin/
+direnv/

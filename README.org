@@ -7,7 +7,6 @@ Personal dotfiles managed with [[https://www.gnu.org/software/stow/][GNU Stow]] 
 
 Hosts:
 - *kite* — macOS (x86_64-darwin), primary workstation
-- *onyx* — macOS, secondary
 
 * System Architecture
 #+begin_example
@@ -48,6 +47,7 @@ Managed via nix-darwin service. All keybindings below.
 | Cmd+Ctrl+j/k | Swap west/east        |
 | Cmd+Ctrl+h/l | Resize -5%/+5%        |
 | Cmd+Ctrl+[/] | Focus stack prev/next |
+| Cmd+Ctrl+,/. | Focus display prev/next |
 
 *** Spaces
 | Key          | Action               |
@@ -106,7 +106,8 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | Ctrl+F | fzf file search (fd)      |
 | Ctrl+G | fzf history search        |
 | Ctrl+B | fzf cd into directory     |
-| Ctrl+X | Open broot (cd on select) |
+| Ctrl+X Ctrl+B | Open broot (cd on select) |
+| Ctrl+R | atuin history search      |
 
 *** Aliases
 | Alias    | Command                          |
@@ -114,11 +115,6 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | cat      | bat                              |
 | ls       | eza                              |
 | tree     | eza --tree                       |
-| du       | dust                             |
-| ps       | procs                            |
-| top      | btm                              |
-| find     | fd                               |
-| diff     | difft                            |
 | r        | ranger                           |
 | lg       | lazygit                          |
 | zj       | zellij                           |
@@ -227,7 +223,7 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | ripgrep    | Fast grep                    |            |
 | fzf        | Fuzzy finder                 | Ctrl+F/G/B |
 | zoxide     | Smart cd                     | z          |
-| broot      | Tree explorer                | Ctrl+X     |
+| broot      | Tree explorer                | Ctrl+X Ctrl+B |
 | ranger     | File manager                 | r          |
 | lazygit    | Git TUI                      | lg, Ctrl+O |
 | bottom     | System monitor               |            |
@@ -237,7 +233,7 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | hexyl      | Hex viewer                   |            |
 | hwatch     | Watch with history           |            |
 | glow       | Markdown renderer            |            |
-| difftastic | Structural diff              |            |
+| difftastic | Structural diff              | git dft    |
 | bandwhich  | Network bandwidth monitor    |            |
 | zellij     | Terminal multiplexer         |            |
 | watchexec  | File watcher                 |            |
@@ -249,7 +245,8 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 * Nix-Darwin Services
 - *skhd* — hotkey daemon
 - *sketchybar* — status bar
-- *mcron* — cron jobs (mail sync, WM watchdog, nix GC)
+- *mcron* — cron jobs (mail sync, WM watchdog)
+- *nix.gc* — daily garbage collection (generations older than 14 days) and store optimisation
 
 * Applying Changes
 #+begin_src sh

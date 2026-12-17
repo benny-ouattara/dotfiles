@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# Run from yabai signals, which do not have the Nix profile on PATH.
+export PATH="/run/current-system/sw/bin:/usr/local/bin:$PATH"
+
 DESIRED_SPACES_PER_DISPLAY=4
 CURRENT_SPACES="$(yabai -m query --displays | jq -r '.[].spaces | @sh')"
 

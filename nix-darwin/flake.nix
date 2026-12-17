@@ -67,19 +67,6 @@
         };
       };
 
-      # $ darwin-rebuild build --flake .#onyx
-      darwinConfigurations."onyx" = nix-darwin.lib.darwinSystem {
-        modules = [
-          ./onyx.nix
-          home-manager.darwinModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.users.benouattara = import ./home.nix;
-          }
-        ];
-      };
-
       # Expose the package set, including overlays, for convenience.
       # darwinPackages = self.darwinConfigurations."kite".pkgs;
     };

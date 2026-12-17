@@ -18,9 +18,11 @@ let
     ${builtins.readFile ./scripts/sync-mail.sh}
   '';
   watchdog-script = pkgs.writeShellScript "wm-watchdog" (builtins.readFile ./scripts/wm-watchdog.sh);
-  nix-gc = pkgs.writeShellScript "nix-gc" (builtins.readFile ./scripts/nix-gc.sh);
-  key-benchmark = pkgs.writeShellScript "key-bench" (builtins.readFile ./scripts/key-bench.sh);
-  wm-health-check = pkgs.writeShellScript "wm-health" (builtins.readFile ./scripts/wm-health.sh);
+  # sha256 of /usr/local/bin/yabai, pinned in the sudoers rule below. The
+  # Homebrew prefix is user-writable, so an unpinned NOPASSWD rule would let
+  # any user process replace the binary and run it as root. After
+  # `brew upgrade yabai`, refresh with `up yabai-hash` and rebuild.
+  yabai-sha256 = "372ad557a7c54a6199a78dcbcefe5b60fd0224e5c1f5139cfaed00dfdaa44501";
 in
 {
   # services.nix-daemon.enable = true;
@@ -37,6 +39,39 @@ in
   # Necessary for using flakes on this system.
   nix.settings.experimental-features = "nix-command flakes";
 
+  # Runs as root, so it can prune the system profile (the old mcron job ran
+  # as the user and could not).
+  nix.gc = {
+    automatic = true;
+    interval = {
+      Hour = 9;
+      Minute = 0;
+    };
+    options = "--delete-older-than 14d";
+  };
+  nix.optimise.automatic = true;
+
+  # Home Manager owns completion and the prompt (home.nix). The defaults here
+  # add a second compinit in /etc/zshrc with a different fpath; the two then
+  # invalidate each other's .zcompdump and rebuild it on every shell start
+  # (~2.5s).
+  programs.zsh = {
+    enableCompletion = false;
+    enableBashCompletion = false;
+    promptInit = "";
+  };
+
+  # Touch ID for sudo, including inside tmux/zellij.
+  security.pam.services.sudo_local = {
+    touchIdAuth = true;
+    reattach = true;
+  };
+
+  # Lets yabairc load the scripting addition without a password prompt.
+  security.sudo.extraConfig = ''
+    benouattara ALL=(root) NOPASSWD: sha256:${yabai-sha256} /usr/local/bin/yabai --load-sa
+  '';
+
   # Used for backwards compatibility, please read the changelog before changing.
   # $ darwin-rebuild changelog
   system.stateVersion = 4;
@@ -44,7 +79,6 @@ in
   system.activationScripts.postActivation.text = ''
     printf "\033[36m"
     echo "Welcome to KITE (Gen $(readlink /nix/var/nix/profiles/system | cut -d- -f2))"
-    echo "Status: System is Healthy"
     printf "\033[0m"
   '';
 
@@ -91,6 +125,7 @@ in
 
       dock = {
         autohide = true;
+        autohide-delay = 0.0;
         orientation = "bottom";
         showhidden = true;
         mineffect = "genie";
@@ -114,10 +149,8 @@ in
       };
     };
 
-    keyboard = {
-      enableKeyMapping = true;
-      remapCapsLockToControl = true;
-    };
+    # Caps Lock is handled by Karabiner (control when held, escape when
+    # tapped); see ../karabiner/karabiner.json.
   };
 
   environment.systemPackages = [
@@ -212,10 +245,8 @@ in
     pkgs.metals
     pkgs.fastfetch
     pkgs.ranger
-    pkgs.zsh
     pkgs.ansible
     pkgs.tmux
-    pkgs.direnv
     pkgs.neovim
     pkgs.pass
     pkgs.portaudio
@@ -262,20 +293,18 @@ in
       );
     };
   };
+  launchd.user.agents.skhd.serviceConfig = {
+    StandardErrorPath = log-dir + "/skhd.err.log";
+    StandardOutPath = log-dir + "/skhd.out.log";
+  };
 
   # We use Nix to generate the mcron configuration file
   environment.etc."mcron.d/jobs.guile".text = ''
     ;; Run mail sync every 5 minutes
     (job '(next-minute (range 0 60 5)) "${sync-mail-job}")
 
-    ;; Run a cleanup of the Downloads folder every day at 8am
-    (job '(next-hour '(8)) "${pkgs.coreutils}/bin/ls ~/Downloads/*")
-
     ;; Heartbeat: Check WM services every 10 minutes
     (job '(next-minute (range 0 60 10)) "${watchdog-script}")
-
-    ;; Run GC every day at 9 AM
-    (job '(next-hour '(9)) "${nix-gc}")
   '';
 
   launchd.user.agents.mcron = {
