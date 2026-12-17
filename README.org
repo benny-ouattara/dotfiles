@@ -16,12 +16,12 @@ nix-darwin/
   home.nix         Home Manager: git, zsh, fzf, ssh, direnv, starship, zoxide
   brew.nix         Homebrew casks and formulae (GUI apps, emacs-plus)
   overlays/        Custom Nix overlays (scripts)
-  scripts/         System scripts (mail sync, WM watchdog, GC, etc.)
+  scripts/         System scripts (mail sync, diagnostics, etc.)
 #+end_example
 
 * Window Management
 ** Yabai (tiling WM)
-Managed via Homebrew. BSP tiling with spaces 1-7.
+Managed via Homebrew. BSP tiling with 4 spaces per display.
 
 ** skhd (hotkey daemon)
 Managed via nix-darwin service. All keybindings below.
@@ -31,20 +31,20 @@ Managed via nix-darwin service. All keybindings below.
 |------------+--------------------|
 | Cmd+Return | Kitty terminal     |
 | Cmd+b      | Brave Browser      |
-| Cmd+i      | Emacs (standalone) |
+| Cmd+e      | Emacs (new frame)  |
 | Cmd+Ctrl+d | Emacs dired        |
 | Cmd+Ctrl+i | Emacs elfeed       |
 | Cmd+Ctrl+a | Emacs org-agenda   |
 | Cmd+Ctrl+y | Emacs ~/Sync/org   |
-| Cmd+Ctrl+m | Emacs mu4e (mail)  |
+| Cmd+Ctrl+m | Emacs notmuch      |
 | Cmd+Ctrl+c | Org capture        |
 | Cmd+Ctrl+v | Ranger in Kitty    |
 
 *** Window Focus & Swap
 | Key          | Action                |
 |--------------+-----------------------|
-| Cmd+j/k      | Focus prev/next       |
-| Cmd+Ctrl+j/k | Swap west/east        |
+| Cmd+j/k      | Focus prev/next (wraps) |
+| Cmd+Ctrl+j/k | Swap west/east, else north/south |
 | Cmd+Ctrl+h/l | Resize -5%/+5%        |
 | Cmd+Ctrl+[/] | Focus stack prev/next |
 | Cmd+Ctrl+,/. | Focus display prev/next |
@@ -52,8 +52,8 @@ Managed via nix-darwin service. All keybindings below.
 *** Spaces
 | Key          | Action               |
 |--------------+----------------------|
-| Cmd+1-7      | Focus space 1-7      |
-| Cmd+Ctrl+1-7 | Send window to space |
+| Cmd+1-4      | Focus space 1-4      |
+| Cmd+Ctrl+1-4 | Send window to space |
 
 *** Layout & Windows
 | Key            | Action                |
@@ -235,7 +235,7 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 * Nix-Darwin Services
 - *skhd* — hotkey daemon
 - *sketchybar* — status bar
-- *mcron* — cron jobs (mail sync, WM watchdog)
+- *mcron* — cron jobs (mail sync)
 - *nix.gc* — daily garbage collection (generations older than 14 days) and store optimisation
 
 * Applying Changes

@@ -17,7 +17,6 @@ let
     export MAIL_LOG_DIR="${log-dir}"
     ${builtins.readFile ./scripts/sync-mail.sh}
   '';
-  watchdog-script = pkgs.writeShellScript "wm-watchdog" (builtins.readFile ./scripts/wm-watchdog.sh);
   # sha256 of /usr/local/bin/yabai, pinned in the sudoers rule below. The
   # Homebrew prefix is user-writable, so an unpinned NOPASSWD rule would let
   # any user process replace the binary and run it as root. After
@@ -299,12 +298,9 @@ in
   services = {
     skhd = {
       enable = true;
-      skhdConfig = builtins.readFile (
-        pkgs.replaceVars ../skhd/skhdrc {
-          # Add variables here if your skhdrc has @var@ placeholders
-          # e.g., terminal = "${pkgs.kitty}/bin/kitty";
-        }
-      );
+      # Installed as /etc/skhdrc, which is what the service reads: edits to
+      # ../skhd/skhdrc take effect after a rebuild.
+      skhdConfig = builtins.readFile ../skhd/skhdrc;
     };
   };
   launchd.user.agents.skhd.serviceConfig = {
@@ -316,9 +312,6 @@ in
   environment.etc."mcron.d/jobs.guile".text = ''
     ;; Run mail sync every 5 minutes
     (job '(next-minute (range 0 60 5)) "${sync-mail-job}")
-
-    ;; Heartbeat: Check WM services every 10 minutes
-    (job '(next-minute (range 0 60 10)) "${watchdog-script}")
   '';
 
   launchd.user.agents.mcron = {
