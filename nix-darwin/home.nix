@@ -294,12 +294,28 @@
       bindkey '^G' fzf-history-widget   # Ctrl + G
       bindkey '^B' fzf-cd-widget        # Ctrl + B
 
-      # Ctrl+X Ctrl+B: open broot and cd into selected dir. Not bare Ctrl+X:
-      # that is a prefix key (^X^E, ^Xu, ...), so zsh would wait out
-      # KEYTIMEOUT before firing.
+      # broot's shell function (from `broot --print-shell-function zsh`): runs
+      # broot and evaluates the command it hands back, which is how Alt+Enter
+      # can cd the shell.
+      function br {
+        local cmd cmd_file code
+        cmd_file=$(mktemp)
+        if broot --outcmd "$cmd_file" "$@"; then
+          cmd=$(<"$cmd_file")
+          command rm -f "$cmd_file"
+          eval "$cmd"
+        else
+          code=$?
+          command rm -f "$cmd_file"
+          return "$code"
+        fi
+      }
+
+      # Ctrl+X Ctrl+B: pick a directory in broot, Alt+Enter to cd into it.
+      # Not bare Ctrl+X: that is a prefix key (^X^E, ^Xu, ...), so zsh would
+      # wait out KEYTIMEOUT before firing.
       function _broot_widget() {
-        local dir=$(broot --only-folders --cmd ':print_path')
-        if [ -n "$dir" ]; then cd "$dir"; fi
+        br --only-folders --no-sizes < $TTY
         zle reset-prompt
       }
       zle -N _broot_widget

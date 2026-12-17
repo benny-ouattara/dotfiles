@@ -106,7 +106,7 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | Ctrl+F | fzf file search (fd)      |
 | Ctrl+G | fzf history search        |
 | Ctrl+B | fzf cd into directory     |
-| Ctrl+X Ctrl+B | Open broot (cd on select) |
+| Ctrl+X Ctrl+B | Open broot; =/= to search, Alt+Enter cds to the selection |
 | Ctrl+R | atuin history search      |
 
 *** Aliases
@@ -163,8 +163,9 @@ Fuzzy finder powered by =fd=. Respects =.gitignore=, skips =.git=.
 - Preview scroll: Ctrl+d/u
 
 ** Broot
-Tree-based fuzzy file explorer. Catppuccin Mocha, Nerd Font icons, git status.
-- Enter opens file in emacsclient at matching line
+Tree-based fuzzy file explorer. Catppuccin Mocha, Nerd Font icons, git status. Modal (vim-style) keys: starts in command mode, =j/k= to move, =/= to search, Esc back to command mode.
+- =br= runs it with shell integration: Alt+Enter cds to the selection
+- Enter opens file in =$EDITOR= at matching line
 - =:rm= moves to trash
 - =:gtr= jumps to git root
 - =Alt+g= toggles git status filter

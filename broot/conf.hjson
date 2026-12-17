@@ -1,6 +1,10 @@
 {
     default_flags: "gis"
 
+    // vim-style. Starts in command mode: j/k move, / starts a search (then
+    // type to filter), Esc returns to command mode.
+    modal: true
+
     show_selection_mark: true
 
     icon_theme: nerdfont
@@ -17,7 +21,7 @@
             list: "never"
             sum: "never"
         }
-        "~/.config": { "show": "always" }
+        "~/.config": { list: "always" }
         "node_modules" : {
             list: "never"
             sum: "never"
