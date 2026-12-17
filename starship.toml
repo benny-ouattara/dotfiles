@@ -1,31 +1,30 @@
-# Colors are names from the palette at the bottom. theme-switch (guix/scripts)
-# writes a copy with the current theme's palette to
-# ~/.config/theme/current/starship.toml, which .zshrc points STARSHIP_CONFIG at.
+# Shared by macOS and Linux. On macOS, STARSHIP_CONFIG is this file. On Linux,
+# theme-switch (guix/scripts) writes a copy with the current theme's palette
+# to ~/.config/theme/current/starship.toml and .zshrc points STARSHIP_CONFIG
+# at that. Colors are names from the palette at the bottom.
 palette = "theme"
-scan_timeout = 500
 add_newline = false
 
 [character]
 success_symbol = "[>](bold green)"
 error_symbol = "[x](bold red)"
-vicmd_symbol = "[V](bold blue)"
+vimcmd_symbol = "[V](bold blue)"
 
 [directory]
 style = "bold blue"
-read_only = " ro"
+read_only = " 󰌾"
 truncation_length = 3
 
 [git_branch]
 style = "bold purple"
+symbol = " "
 
 [git_status]
-disabled = false
 style = "yellow"
 
 [git_commit]
 commit_hash_length = 7
-tag_disabled = false
-only_detached = false
+tag_symbol = '  '
 
 [git_metrics]
 disabled = false
@@ -33,21 +32,321 @@ format = '([+$added]($added_style)) ([-$deleted]($deleted_style)) '
 added_style = "green"
 deleted_style = "red"
 
+# Cloud context only when one is explicitly selected. ~/.aws/config and the
+# default gcloud configuration always exist, so by default both modules show
+# on every prompt, gcloud with the account email.
+[aws]
+symbol = " "
+# The group renders only when $profile is set (AWS_PROFILE, AWS_VAULT, ...).
+format = '(on [ $profile]($style) )'
+
+[gcloud]
+symbol = "󱇶 "
+detect_env_vars = ["CLOUDSDK_ACTIVE_CONFIG_NAME", "CLOUDSDK_CORE_PROJECT"]
+# Configuration name and project, not the account email.
+format = 'on [$symbol$active(\($project\))]($style) '
+
+[nix_shell]
+symbol = " "
+style = "cyan"
+
+# Loose *.rb scripts in a directory (such as ~) are not a Ruby project.
+[ruby]
+symbol = " "
+detect_extensions = []
+
+# Needs scalac on PATH for a version; without one it prints a bare symbol.
+[scala]
+symbol = " "
+disabled = true
+
 [battery]
+full_symbol = "󰁹 "
+charging_symbol = "󰂄 "
+discharging_symbol = "󰂃 "
+unknown_symbol = "󰂑 "
+empty_symbol = "󰂎 "
 disabled = true
 
 [python]
+symbol = " "
 disabled = true
 
 [cmake]
+symbol = " "
 disabled = true
 
 [package]
+symbol = "󰏗 "
 disabled = true
 
-[nix_shell]
-symbol = " "
-style = "cyan"
+# Remaining symbols from `starship preset nerd-font-symbols`.
+[azure]
+symbol = " "
+
+[buf]
+symbol = " "
+
+[bun]
+symbol = " "
+
+[c]
+symbol = " "
+
+[cpp]
+symbol = " "
+
+[cobol]
+symbol = " "
+
+[conda]
+symbol = " "
+
+[container]
+symbol = " "
+
+[crystal]
+symbol = " "
+
+[dart]
+symbol = " "
+
+[deno]
+symbol = " "
+
+[direnv]
+symbol = " "
+
+[docker_context]
+symbol = " "
+
+[dotnet]
+symbol = " "
+
+[elixir]
+symbol = " "
+
+[elm]
+symbol = " "
+
+[erlang]
+symbol = " "
+
+[fennel]
+symbol = " "
+
+[fortran]
+symbol = " "
+
+[fossil_branch]
+symbol = " "
+
+[gleam]
+symbol = " "
+
+[golang]
+symbol = " "
+
+[gradle]
+symbol = " "
+
+[guix_shell]
+symbol = " "
+
+[haskell]
+symbol = " "
+
+[haxe]
+symbol = " "
+
+[helm]
+symbol = " "
+
+[hg_branch]
+symbol = " "
+
+[hostname]
+ssh_symbol = " "
+
+[java]
+symbol = " "
+
+[julia]
+symbol = " "
+
+[kotlin]
+symbol = " "
+
+[kubernetes]
+symbol = "󱃾 "
+
+[lua]
+symbol = " "
+
+[maven]
+symbol = " "
+
+[memory_usage]
+symbol = "󰍛 "
+
+[meson]
+symbol = "󰔷 "
+
+[mojo]
+symbol = "󰈸 "
+
+[nats]
+symbol = " "
+
+[netns]
+symbol = "󰛳 "
+
+[nim]
+symbol = " "
+
+[nodejs]
+symbol = " "
+
+[ocaml]
+symbol = " "
+
+[odin]
+symbol = "󰟢 "
+
+[opa]
+symbol = " "
+
+[openstack]
+symbol = " "
+
+[os.symbols]
+AIX = " "
+AlmaLinux = " "
+Alpaquita = " "
+Alpine = " "
+ALTLinux = " "
+Amazon = " "
+Android = " "
+AOSC = " "
+Arch = " "
+Artix = " "
+Bluefin = " "
+CachyOS = " "
+CentOS = " "
+Debian = " "
+DragonFly = " "
+Elementary = " "
+Emscripten = " "
+EndeavourOS = " "
+Fedora = " "
+FreeBSD = " "
+Garuda = " "
+Gentoo = " "
+HardenedBSD = "󰞌 "
+Illumos = " "
+InstantOS = " "
+Ios = "󰀷 "
+Kali = " "
+Linux = " "
+Mabox = " "
+Macos = " "
+Manjaro = " "
+Mariner = " "
+MidnightBSD = " "
+Mint = " "
+NetBSD = " "
+NixOS = " "
+Nobara = " "
+OpenBSD = " "
+OpenCloudOS = " "
+openEuler = " "
+openSUSE = " "
+OracleLinux = "󰺡 "
+PikaOS = " "
+Pop = " "
+Raspbian = " "
+Redhat = "󱄛 "
+RedHatEnterprise = "󱄛 "
+Redox = "󰀘 "
+RockyLinux = " "
+Solus = " "
+SUSE = " "
+Ubuntu = " "
+Ultramarine = " "
+Unknown = " "
+Uos = " "
+Void = " "
+Windows = "󰍲 "
+Zorin = " "
+
+[perl]
+symbol = " "
+
+[php]
+symbol = " "
+
+[pijul_channel]
+symbol = " "
+
+[pixi]
+symbol = "󰏗 "
+
+[pulumi]
+symbol = " "
+
+[purescript]
+symbol = " "
+
+[raku]
+symbol = "󱖊 "
+
+[red]
+symbol = "󱍼 "
+
+[rlang]
+symbol = "󰟔 "
+
+[rust]
+symbol = "󱘗 "
+
+[shlvl]
+symbol = "󰹍 "
+
+[singularity]
+symbol = " "
+
+[solidity]
+symbol = " "
+
+[spack]
+symbol = " "
+
+[status]
+symbol = " "
+
+[sudo]
+symbol = " "
+
+[swift]
+symbol = " "
+
+[terraform]
+symbol = " "
+
+[vlang]
+symbol = " "
+
+[typst]
+symbol = " "
+
+[vagrant]
+symbol = " "
+
+[xmake]
+symbol = " "
+
+[zig]
+symbol = " "
 
 # Catppuccin Mocha defaults. Keep this table last: theme-switch replaces it.
 [palettes.theme]

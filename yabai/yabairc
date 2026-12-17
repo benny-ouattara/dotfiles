@@ -9,14 +9,21 @@ SKETCHYBAR=/run/current-system/sw/bin/sketchybar
 # Unload the macOS WindowManager process
 launchctl unload -F /System/Library/LaunchAgents/com.apple.WindowManager.plist > /dev/null 2>&1 &
 
-# Passwordless via the sudoers rule in nix-darwin/kite.nix.
-sudo /usr/local/bin/yabai --load-sa
-yabai -m signal --add event=dock_did_restart action="sudo /usr/local/bin/yabai --load-sa"
-yabai -m signal --add event=window_focused action="$SKETCHYBAR --trigger window_focus"
-yabai -m signal --add event=display_added action="sleep 2 && $HOME/.config/yabai/create_spaces.sh"
-yabai -m signal --add event=display_removed action="sleep 1 && $HOME/.config/yabai/create_spaces.sh"
-yabai -m signal --add event=window_created action="$SKETCHYBAR --trigger windows_on_spaces"
-yabai -m signal --add event=window_destroyed action="$SKETCHYBAR --trigger windows_on_spaces"
+# Passwordless via the sudoers rule in nix-darwin/kite.nix, which pins the
+# binary's sha256. A yabai upgrade changes the hash and the load then fails
+# with nothing on screen (space switching just stops), so say so.
+if ! sudo -n /usr/local/bin/yabai --load-sa; then
+  osascript -e 'display notification "Scripting addition did not load. After a yabai upgrade: run `up yabai-hash`, update yabai-sha256 in kite.nix, then `up kite`." with title "yabai"'
+fi
+
+# Labels make these idempotent: re-running this file replaces each signal
+# instead of adding a duplicate.
+yabai -m signal --add label=load_sa event=dock_did_restart action="sudo -n /usr/local/bin/yabai --load-sa"
+yabai -m signal --add label=bar_window_focus event=window_focused action="$SKETCHYBAR --trigger window_focus"
+yabai -m signal --add label=spaces_display_added event=display_added action="sleep 2 && $HOME/.config/yabai/create_spaces.sh"
+yabai -m signal --add label=spaces_display_removed event=display_removed action="sleep 1 && $HOME/.config/yabai/create_spaces.sh"
+yabai -m signal --add label=bar_window_created event=window_created action="$SKETCHYBAR --trigger windows_on_spaces"
+yabai -m signal --add label=bar_window_destroyed event=window_destroyed action="$SKETCHYBAR --trigger windows_on_spaces"
 
 $HOME/.config/yabai/create_spaces.sh
 
@@ -27,8 +34,6 @@ yabai -m config external_bar               all:35:0     \
                 window_placement           second_child \
                 window_shadow              float        \
                 window_opacity             off          \
-                window_opacity_duration    0.0          \
-                active_window_opacity      1.0          \
                 window_animation_duration  0.0          \
                 insert_feedback_color      0xff9dd274   \
                 split_ratio                0.50         \
@@ -45,11 +50,18 @@ yabai -m config external_bar               all:35:0     \
                 window_gap                 8
 
 # Exclude problematic apps from being managed:
-yabai -m rule --add app="^(LuLu|Calculator|Software Update|Dictionary|VLC|System Preferences|System Settings|Photo Booth|Archive Utility|Python|LibreOffice|App Store|Steam|Alfred|Activity Monitor)$" manage=off
-yabai -m rule --add label="Finder" app="^Finder$" title="(Co(py|nnect)|Move|Info|Pref)" manage=off
+yabai -m rule --add label="Floating apps" app="^(LuLu|Calculator|Software Update|Dictionary|VLC|System Settings|Photo Booth|Archive Utility|Python|LibreOffice|App Store|Steam|Alfred|Activity Monitor)$" manage=off
+# Menu bar and helper apps: their settings windows should not be tiled.
+yabai -m rule --add label="Utilities" app="^(Stats|Karabiner-Elements|Karabiner-EventViewer|QuickShade|MonitorControl|Maccy|Snapzy|AppCleaner|Background Music)$" manage=off
+yabai -m rule --add label="Brave PiP" app="^Brave Browser$" title="^Picture[ -]in[ -][Pp]icture$" manage=off
+yabai -m rule --add label="Finder" app="^Finder$" title="(Co(py|nnect)|Move|Info|Pref|Settings)" manage=off
 yabai -m rule --add label="Safari" app="^Safari$" title="^(General|(Tab|Password|Website|Extension)s|AutoFill|Se(arch|curity)|Privacy|Advance)$" manage=off
 yabai -m rule --add label="About This Mac" app="System Information" title="About This Mac" manage=off
 yabai -m rule --add label="Select file to save to" app="^Inkscape$" title="Select file to save to" manage=off
+
+# Rules only affect windows opened after they are added; apply them to the
+# windows that already exist (yabai restarts with apps running).
+yabai -m rule --apply
 
 yabai -m config layout bsp
 
