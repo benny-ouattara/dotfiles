@@ -38,3 +38,6 @@ ranger/plugins/__init__.py
 homebrew/trust.json.lock
 atuin/
 direnv/
+# gh rewrites this on login/switch, and stores tokens in it when there is
+# no keychain.
+gh/hosts.yml

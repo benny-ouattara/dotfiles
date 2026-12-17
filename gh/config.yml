@@ -1,7 +1,7 @@
 # The current version of the config schema
 version: 1
 # What protocol to use when performing git operations. Supported values: ssh, https
-git_protocol: https
+git_protocol: ssh
 # What editor gh should run when creating issues, pull requests, etc. If blank, will refer to environment.
 editor:
 # When to interactively prompt. This is a global config that cannot be overridden by hostname. Supported values: enabled, disabled
@@ -11,6 +11,14 @@ pager:
 # Aliases allow you to create nicknames for gh commands
 aliases:
     co: pr checkout
+    # PRs involving me in the current repo
+    st: pr status
+    # My open PRs across the current repo
+    mine: pr list --author "@me"
+    # Open the current repo (or a path/issue/PR number) in the browser
+    web: browse
+    # Follow the most recent workflow run until it finishes
+    ci: '!gh run watch "$(gh run list --limit 1 --json databaseId --jq ".[0].databaseId")"'
 # The path to a unix socket through which send HTTP connections. If blank, HTTP traffic will be handled by net/http.DefaultTransport.
 http_unix_socket:
 # What web browser gh should use when opening URLs. If blank, will refer to environment.
