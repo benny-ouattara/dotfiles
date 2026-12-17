@@ -5,6 +5,7 @@ LOG_FILE  := $(HOME)/.logs/nix_telemetry.csv
 LOGS := $(HOME)/.logs/mcron.out.log $(HOME)/.logs/mcron.err.log \
         $(HOME)/.logs/skhd.out.log $(HOME)/.logs/skhd.err.log \
         $(HOME)/.logs/sketchybar.out.log $(HOME)/.logs/sketchybar.err.log \
+        $(HOME)/.logs/backup.out.log $(HOME)/.logs/backup.err.log \
         /usr/local/var/log/yabai/yabai.out.log /usr/local/var/log/yabai/yabai.err.log
 
 # Binaries
@@ -249,6 +250,14 @@ find-app: ## Search Homebrew for Casks and Formulae (Usage: make find-app QUERY=
 check-updates: ## See which Homebrew apps have updates available
 	@echo "$(CYAN)>>> Checking for App Updates...$(RESET)"
 	@$(BREW) outdated
+
+## --- Backup ---
+
+backup: ## Run the restic backup to otter now
+	@kite-backup
+
+backup-status: ## List backup snapshots on otter
+	@kite-backup snapshots --compact
 
 ## --- Logging ---
 

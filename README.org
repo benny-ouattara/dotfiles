@@ -3,7 +3,7 @@
 #+startup: show2levels
 
 * Overview
-Personal dotfiles managed with [[https://www.gnu.org/software/stow/][GNU Stow]] and [[https://github.com/LnL7/nix-darwin][nix-darwin]]. System configuration is declarative via Nix flakes with Home Manager.
+Personal dotfiles. On macOS =~/.config= is a symlink to this repository, and the system is declared with [[https://github.com/LnL7/nix-darwin][nix-darwin]]: Nix flakes with Home Manager.
 
 Hosts:
 - *kite* — macOS (x86_64-darwin), primary workstation
@@ -217,7 +217,7 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | broot      | Tree explorer                | Ctrl+X Ctrl+B |
 | ranger     | File manager                 | r          |
 | lazygit    | Git TUI                      | lg, Ctrl+O |
-| bottom     | System monitor               |            |
+| btop       | System monitor               |            |
 | dust       | Disk usage                   |            |
 | procs      | Process viewer               |            |
 | tokei      | Code statistics              |            |
@@ -227,7 +227,6 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | difftastic | Structural diff              | git dft    |
 | bandwhich  | Network bandwidth monitor    |            |
 | zellij     | Terminal multiplexer         |            |
-| watchexec  | File watcher                 |            |
 | hyperfine  | Command benchmarking         |            |
 | tldr       | Simplified man pages         |            |
 | just       | Task runner                  |            |

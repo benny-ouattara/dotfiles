@@ -21,6 +21,21 @@ let
   # Homebrew prefix is user-writable, so an unpinned NOPASSWD rule would let
   # any user process replace the binary and run it as root. After
   # `brew upgrade yabai`, refresh with `up yabai-hash` and rebuild.
+  # `kite-backup`: on PATH for manual runs and restores, and run daily by the
+  # launchd agent below. /usr/bin supplies the system ssh that restic's sftp
+  # backend shells out to.
+  kite-backup = pkgs.writeShellScriptBin "kite-backup" ''
+    export PATH="${
+      pkgs.lib.makeBinPath [
+        pkgs.restic
+        pkgs.pass
+        pkgs.gnupg
+        pkgs.coreutils
+        pkgs.findutils
+      ]
+    }:/usr/bin:/bin"
+    ${builtins.readFile ./scripts/backup.sh}
+  '';
   # CPU graph helper for sketchybar, started from sketchybarrc.
   sketchybar-helper = pkgs.stdenv.mkDerivation {
     name = "sketchybar-helper";
@@ -67,7 +82,7 @@ in
     promptInit = "";
   };
 
-  # Touch ID for sudo, including inside tmux/zellij.
+  # Touch ID for sudo, including inside zellij.
   security.pam.services.sudo_local = {
     touchIdAuth = true;
     reattach = true;
@@ -160,128 +175,152 @@ in
   };
 
   environment.systemPackages = [
-    pkgs.uv
-    pkgs.tree-sitter
-    pkgs.mqttx-cli
-    pkgs.esptool
-    pkgs.tio
-    pkgs.platformio
-    pkgs.gradle
-    pkgs.pi-coding-agent
-    pkgs.himalaya
-    pkgs.sops
-    pkgs.opencode
-    pkgs.codex
-    pkgs.gemini-cli
-    pkgs.bruno
-    pkgs.mitmproxy
-    pkgs.lunar
-    pkgs.hwatch
-    pkgs.dust
-    pkgs.xcp
-    pkgs.procs
-    pkgs.bottom
-    pkgs.msmtp
-    pkgs.emacs-lsp-booster
-    pkgs.clojure-lsp
-    pkgs.lima
-    pkgs.awscli
-    pkgs.jet
-    pkgs.podman
-    pkgs.podman-tui
-    pkgs.podman-compose
-    pkgs.wuzz
-    pkgs.hexyl
-    pkgs.broot
-    pkgs.lazygit
-    pkgs.glow
-    pkgs.difftastic
-    pkgs.bandwhich
-    pkgs.zellij
-    pkgs.watchexec
-    pkgs.hyperfine
-    pkgs.hey
-    pkgs.restic
-    pkgs.tokei
-    pkgs.tldr
-    pkgs.lnav
-    pkgs.zoxide
-    pkgs.eza
-    pkgs.witr
+    # Core shell utilities
+    pkgs.coreutils-full
+    pkgs.curl
+    pkgs.git
+    pkgs.gnupg
+    pkgs.jq
+    pkgs.tree
+    pkgs.rlwrap
+    pkgs.inetutils
+    pkgs.m-cli
+    pkgs.fontconfig
+
+    # Local packages: scripts/ and the sketchybar CPU helper
+    pkgs.custom-scripts
+    sketchybar-helper
+    kite-backup
+
+    # Modern replacements for classic tools
     pkgs.bat
-    pkgs.graphviz
+    pkgs.eza
+    pkgs.fd
+    pkgs.ripgrep
+    pkgs.silver-searcher
+    pkgs.dust
+    pkgs.procs
+    pkgs.xcp
+    pkgs.zoxide
+    pkgs.hexyl
+    pkgs.hwatch
+    pkgs.tldr
+
+    # File managers and terminal multiplexer
+    pkgs.broot
+    pkgs.ranger
+    pkgs.zellij
+
+    # Editors and editor support (Emacs itself is a cask, see brew.nix)
+    pkgs.neovim
+    pkgs.micro
+    pkgs.tree-sitter
+    pkgs.emacs-lsp-booster
+
+    # Git
+    pkgs.lazygit
+    pkgs.github-cli
+    pkgs.difftastic
+
+    # System monitoring and inspection
+    pkgs.bandwhich
+    pkgs.witr
+    pkgs.lnav
+
+    # Task running, benchmarking and code stats. overmind and podman-compose
+    # come from jazacash's dev shell.
+    pkgs.just
+    pkgs.hyperfine
+    pkgs.tokei
+    pkgs.mcron
+
+    # Nix tooling
     pkgs.nix-du
     pkgs.nix-tree
     pkgs.nix-diff
     pkgs.nix-index
     pkgs.nixfmt
     pkgs.nil # Nix language server, used by nvim
-    pkgs.sshfs
-    pkgs.ollama
-    pkgs.just
-    pkgs.github-cli
-    pkgs.babashka
-    pkgs.bore-cli
-    pkgs.mailcatcher
-    pkgs.google-cloud-sdk
-    pkgs.cmake
-    pkgs.postgresql
-    pkgs.scalafmt
-    pkgs.foreman
-    pkgs.yarn
-    pkgs.ffmpeg
-    pkgs.gnutls
-    pkgs.mcron
-    pkgs.afew
-    pkgs.notmuch
-    pkgs.stow
-    pkgs.poppler
-    pkgs.termshark
-    pkgs.nmap
-    pkgs.guile
-    pkgs.micro
-    pkgs.ammonite
-    pkgs.automake
-    pkgs.pkg-config
-    pkgs.qemu
-    pkgs.rlwrap
-    pkgs.maven
-    pkgs.pandoc
-    pkgs.isync
-    pkgs.overmind
-    pkgs.metals
-    pkgs.fastfetch
-    pkgs.ranger
-    pkgs.ansible
-    pkgs.tmux
-    pkgs.neovim
-    pkgs.pass
-    pkgs.portaudio
-    pkgs.curl
-    pkgs.git
-    pkgs.gnupg
-    pkgs.htop
-    pkgs.jq
-    pkgs.ripgrep
-    pkgs.silver-searcher
-    pkgs.fd
-    pkgs.coreutils-full
+
+    # Clojure
     pkgs.clojure
+    (pkgs.leiningen.override { jdk = pkgs.jdk25; })
+    pkgs.babashka
+    pkgs.clojure-lsp
     pkgs.clj-kondo
     pkgs.cljfmt
-    (pkgs.leiningen.override { jdk = pkgs.jdk25; })
-    pkgs.wireguard-tools
-    pkgs.tree
-    pkgs.tcpdump
-    pkgs.mosh
-    pkgs.m-cli
-    pkgs.hydroxide
-    pkgs.gcc
-    pkgs.custom-scripts
-    sketchybar-helper
-    pkgs.fontconfig
-    pkgs.inetutils
+
+    # Scala tooling (the JDK is the corretto cask). Build tools are per
+    # project: jazakiosk uses its Gradle wrapper with the JDK from its dev shell.
+    pkgs.metals
+    pkgs.scalafmt
+    pkgs.ammonite
+
+    # Other languages
+    pkgs.uv
     pkgs.nodejs
+    pkgs.guile
+
+    # Native build toolchain. Doom Emacs compiles vterm and pdf-tools against
+    # these; no project needs them globally.
+    pkgs.gcc
+    pkgs.cmake
+    pkgs.automake
+    pkgs.pkg-config
+    pkgs.portaudio
+    pkgs.gnutls
+
+    # Embedded and IoT (serial console, MQTT client). PlatformIO and esptool
+    # come from jazaterminal's dev shell.
+    pkgs.tio
+    pkgs.mqttx-cli
+
+    # AI coding agents and local models (Claude Code is a cask)
+    pkgs.opencode
+    pkgs.codex
+    pkgs.gemini-cli
+    pkgs.pi-coding-agent
+    pkgs.ollama
+
+    # Containers (VMs run in UTM, see brew.nix)
+    pkgs.podman
+    pkgs.podman-tui
+
+    # Cloud, secrets and backup (restic is driven by kite-backup, see
+    # scripts/backup.sh)
+    pkgs.awscli
+    pkgs.sops
+    pkgs.pass
+    pkgs.restic
+
+    # HTTP and API testing (databases run in podman; TablePlus is the client)
+    pkgs.bruno
+    pkgs.wuzz
+    pkgs.hey
+    pkgs.mitmproxy
+
+    # Networking, tunnels and remote mounts
+    pkgs.nmap
+    pkgs.termshark
+    pkgs.sshfs
+    pkgs.bore-cli
+
+    # Mail: mbsync -> notmuch -> afew, sent with msmtp (see scripts/sync-mail.sh)
+    pkgs.isync
+    pkgs.notmuch
+    pkgs.afew
+    pkgs.msmtp
+    pkgs.himalaya
+
+    # Documents and media
+    pkgs.pandoc
+    pkgs.poppler
+    pkgs.glow
+    pkgs.graphviz
+    pkgs.ffmpeg
+
+    # Desktop
+    pkgs.lunar
   ];
 
   fonts.packages = with pkgs; [
@@ -314,6 +353,24 @@ in
     ;; Run mail sync every 5 minutes
     (job '(next-minute (range 0 60 5)) "${sync-mail-job}")
   '';
+
+  # Daily backup to otter at 18:00, so the snapshot holds that day's mail.
+  # launchd runs a missed slot when the Mac next wakes.
+  launchd.user.agents.backup = {
+    serviceConfig = {
+      StartCalendarInterval = [
+        {
+          Hour = 18;
+          Minute = 0;
+        }
+      ];
+      ProcessType = "Background";
+      LowPriorityIO = true;
+      StandardErrorPath = log-dir + "/backup.err.log";
+      StandardOutPath = log-dir + "/backup.out.log";
+    };
+    command = "${kite-backup}/bin/kite-backup";
+  };
 
   launchd.user.agents.mcron = {
     serviceConfig = {

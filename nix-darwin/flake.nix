@@ -58,7 +58,6 @@
             (final: prev: {
               babashka = legacy.babashka;
               clojure-lsp = legacy.clojure-lsp;
-              jet = legacy.jet;
               # sbcl = legacy.sbcl;
               clj-kondo = legacy.clj-kondo;
               cljfmt = legacy.cljfmt;
