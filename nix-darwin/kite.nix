@@ -215,6 +215,7 @@ in
     pkgs.nix-diff
     pkgs.nix-index
     pkgs.nixfmt
+    pkgs.nil # Nix language server, used by nvim
     pkgs.sshfs
     pkgs.ollama
     pkgs.just

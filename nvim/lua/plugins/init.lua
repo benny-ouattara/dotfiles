@@ -18,6 +18,7 @@ return require("lazy").setup(
   "hrsh7th/cmp-nvim-lua",
   "hrsh7th/cmp-nvim-lsp",
   "hrsh7th/cmp-path",
+  "hrsh7th/cmp-buffer",
   "junegunn/vim-easy-align",
   {
     -- The `main` branch is a from-scratch rewrite: it only installs parsers and
@@ -87,7 +88,8 @@ return require("lazy").setup(
     event = "BufEnter *.py",
     "mfussenegger/nvim-dap-python",
     config = function()
-      require "dap-python".setup("python")
+      -- debugpy lives in Mason's own virtualenv (installed by plugins.mason).
+      require "dap-python".setup(vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python")
     end,
   },
   {

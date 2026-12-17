@@ -1,5 +1,3 @@
-local colors = require("catppuccin.palettes").get_palette() -- fetch colors from palette
-
 local options = {
   flavour = "macchiato", -- latte, frappe, macchiato, mocha
   background = { -- :h background
@@ -14,7 +12,9 @@ local options = {
     cmp = true,
     leap = true,
   },
-  custom_highlights = {
+  -- A function, so the colors are those of the active flavour. A palette
+  -- fetched before setup() is always Mocha.
+  custom_highlights = function(colors) return {
     Comment = { fg = colors.surface2, style = { "italic" } }, -- just comments
     Constant = { fg = colors.peach }, -- (preferred) any constant
     String = { fg = colors.yellow, style = { "italic", "bold" } }, -- a string constant: "this is a string"
@@ -56,7 +56,7 @@ local options = {
     BufferLineBufferVisible = { fg = colors.surface1, bg = "NONE" },
     BufferLineBufferSelected = { fg = colors.text, bg = "NONE", style = { "bold", "italic" } }, -- current
     BufferLineIndicatorSelected = { fg = colors.peach, bg = "NONE" },
-  },
+  } end,
 }
 
 require("catppuccin").setup(options)
