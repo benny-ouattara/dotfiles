@@ -1,2 +1,3 @@
 [core]
-	sshCommand = ssh -i ~/.ssh/jazacash # jazacash ssh key
+	# IdentitiesOnly: use this key only, not whatever the agent offers first.
+	sshCommand = ssh -i ~/.ssh/jazacash -o IdentitiesOnly=yes # jazacash ssh key

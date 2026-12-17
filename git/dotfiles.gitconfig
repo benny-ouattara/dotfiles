@@ -1,2 +1,4 @@
 [core]
-	sshCommand = ssh -i ~/.ssh/id_rsa # personal id_rsa on all machines
+	# IdentitiesOnly: without it ssh offers the agent's keys first, so GitHub
+	# authenticates as whichever account owns those instead of this key.
+	sshCommand = ssh -i ~/.ssh/id_rsa -o IdentitiesOnly=yes # personal id_rsa on all machines
