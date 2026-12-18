@@ -6,7 +6,36 @@
 Personal dotfiles. On macOS =~/.config= is a symlink to this repository, and the system is declared with [[https://github.com/LnL7/nix-darwin][nix-darwin]]: Nix flakes with Home Manager.
 
 Hosts:
-- *kite* — macOS (x86_64-darwin), primary workstation
+- *kite* — macOS (x86_64-darwin), primary workstation. Everything below is about kite unless it says otherwise.
+- *otter* — Linux (Guix) home server, declared in =guix/=. It runs the Ollama models, receives kite's backups, and shares some of these files: =isyncrc=, =msmtp/config= and the two =git/*.gitconfig= files are linked into place there, so changes to them must work on both machines. The Linux desktop configs (=stumpwm/=, =polybar/=, =rofi/=, =picom/=, =dunst/=) are otter's.
+
+* Day-to-day
+Everything goes through =up=, a wrapper around =nix-darwin/Makefile=. =up help= lists every target.
+
+| Command           | What it does                                                   |
+|-------------------+----------------------------------------------------------------|
+| up kite           | Rebuild and switch nix-darwin and Home Manager (asks for sudo) |
+| up dry-run        | Build the next system and show package changes, no switch      |
+| up reset          | =up kite=, then restart yabai and skhd                         |
+| up rollback       | Go back to the previous generation                             |
+| up diff           | Package changes made by the last switch                        |
+| up upgrade        | Update =flake.lock=, then switch                               |
+| up restart-<name> | Restart a service (yabai, skhd, sketchybar, mcron)             |
+| up logs           | Tail the service logs in =~/.logs=                             |
+| up backup         | Run the backup now; =up backup-status= lists snapshots         |
+| up yabai-hash     | Hash for the yabai sudoers rule after a yabai upgrade          |
+| nixrepl           | REPL on the kite configuration (=config=, =pkgs=, =options=)   |
+
+A pre-commit hook (=up install-hooks=) checks Nix syntax and the flake before each commit.
+
+* Fresh install
+1. Clone to =~/Code/dotfiles= and link it: =ln -s ~/Code/dotfiles ~/.config=. Apps write into =~/.config=, so generated files land in the repository; =.gitignore= keeps them out.
+2. Restore =~/.ssh=, =~/.gnupg= and =~/.password-store= (from the backup, see below). Mail passwords and the backup password are =pass= entries, so mail sync and backups do not work without them.
+3. =make -f ~/Code/dotfiles/nix-darwin/Makefile bootstrap= installs Nix and Homebrew if missing and does the first switch. After that, =up kite=.
+4. =up install-hooks=.
+5. Install Doom Emacs into =~/.emacs.d= and run =doom sync=.
+6. Sign in to Proton Mail Bridge (the two Proton accounts sync through it on 127.0.0.1), then run =sync-mail=.
+7. App Store apps are not declared anywhere; reinstall those by hand.
 
 * System Architecture
 #+begin_example
@@ -16,8 +45,11 @@ nix-darwin/
   home.nix         Home Manager: git, zsh, fzf, ssh, direnv, starship, zoxide
   brew.nix         Homebrew casks and formulae (GUI apps, Emacs)
   overlays/        Custom Nix overlays (scripts)
-  scripts/         System scripts (mail sync, diagnostics, etc.)
+  scripts/         up, nixrepl, mount-otter; backup.sh and sync-mail.sh (wrapped in kite.nix)
+  Makefile         The targets behind `up`
 #+end_example
+
+Caps Lock is Control when held and Escape when tapped (=karabiner/=).
 
 * Window Management
 ** Yabai (tiling WM)
@@ -85,7 +117,7 @@ Managed via nix-darwin service. All keybindings below.
 Status bar with modules: apple menu, spaces, yabai state, front app, spotify, calendar, brew updates, wifi, battery, volume, CPU graph.
 
 ** Themes
-6 themes, cycled with =Cmd+Shift+t=:
+6 themes, cycled with =Cmd+Ctrl+t=:
 - Catppuccin Mocha (default)
 - Tokyo Night
 - Nord
@@ -107,6 +139,7 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | Ctrl+G | fzf history search        |
 | Ctrl+B | fzf cd into directory     |
 | Ctrl+X Ctrl+B | Open broot; =/= to search, Alt+Enter cds to the selection |
+| Ctrl+X Ctrl+A | Turn the description on the command line into a shell command (does not run it) |
 | Ctrl+R | atuin history search      |
 
 *** Aliases
@@ -118,10 +151,16 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 | r        | ranger                           |
 | zj       | zellij attach -c main            |
 | z        | zoxide interactive               |
-| ask      | aichat                           |
+| ask      | aichat, fast model               |
+| think    | aichat, reasoning model          |
+| code     | aichat, coding model             |
+| kssh     | kitten ssh                       |
 | reload   | exec $SHELL -l                   |
 | otter-on | SSH tunnel to otter              |
-| oc-dash  | OpenCluster dashboard via tunnel |
+| oc-dash  | OpenClaw dashboard on otter, via tunnel |
+
+*** AI
+=aichat= talks to the Ollama server on otter; nothing runs on kite. =ask= is =qwen3.5= with reasoning off (about a second per short answer), =think= is =deepseek-r1= and prints its reasoning, =code= is =qwen2.5-coder=. otter loads models with a 4096-token context, so aichat refuses longer input instead of letting the server drop the start of it. The local =ollama= command is a client for otter too (=OLLAMA_HOST=).
 
 ** Zellij
 Terminal multiplexer. Catppuccin Mocha, compact layout, vim keybindings.
@@ -181,17 +220,46 @@ Three-column file manager with image preview via Kitty.
 
 * Email
 ** Accounts
-- Gmail (=benny.ouattara@gmail.com=)
-- Proton (=ben.abubakar@proton.me=, =jazafund@proton.me=)
-- MXroute/Jaza (=support@=, =ops@=, =compliance@=, =info@=, =fraud@=, =hr@=, =sales@=, =system@jaza.cash=)
+13 accounts, named the same way in mbsync, msmtp, notmuch folders and tags:
+- Gmail: =gmail=
+- Proton, through Proton Mail Bridge on 127.0.0.1: =protonmail=, =jfund=
+- MXroute: =jcash-support=, =jcash-ops=, =jcash-compliance=, =jcash-info=, =jcash-fraud=, =jcash-hr=, =jcash-sales=, =jcash-system=, =jgroup-ben=, =jgroup-system=
 
 ** Stack
-- *isync/mbsync* — IMAP sync (13 accounts)
+- *isync/mbsync* — IMAP sync (=isyncrc=)
 - *notmuch* — indexing and search
 - *afew* — auto-tagging
-- *msmtp* — SMTP sending
-- *mcron* — sync every 5 minutes (via nix-darwin launchd)
-- *Doom Emacs notmuch* — reading and composing
+- *msmtp* — SMTP sending; the account is picked from the From address and there is no default, so an unknown From fails instead of going out through the wrong account
+- *sync-mail* — runs mbsync, notmuch and afew; mcron calls it every 5 minutes, and it can be run by hand
+- *Doom Emacs notmuch* — reading and composing; *himalaya* from the terminal
+
+** Tags
+Each message is tagged on three axes (=afew/config=):
+- *Account*: =gmail=, =protonmail=, =jfund=, =jcash=, =jgroup=, plus a role for the Jaza mailboxes (=support=, =ops=, =hr=, ...)
+- *Kind*: =substack=, =github=, =alert=, =signing= and =finance= stay in the inbox; =newsletter=, =notification=, =dmarc= and =delivery= skip it
+- *State*: =inbox=, =unread=, =flagged=, =sent=, =spam=, =trash=
+
+The inbox is for people and things that need action. Read, unflagged mail older than 30 days leaves it automatically. Deleting is local: it tags the message and nothing is moved on the server. Mail trashed, archived or marked as spam on a phone is retagged to match on the next sync.
+
+Do not retag with =afew --all=: it would put every archived message back in the inbox. Daily tag dumps are kept in =~/.local/state/notmuch/tag-backups=.
+
+Keep a dot out of the display name (=Ben=, not =Ben A.=): unquoted, it makes the From header invalid and Gmail then skips its DKIM signature and can bounce the message.
+
+* Backups
+=kite-backup= makes an encrypted restic backup to otter over SFTP, daily at 18:00 (launchd) or on demand with =up backup=. It covers what cannot be re-downloaded: =~/.password-store=, =~/.gnupg=, =~/.ssh=, =~/.aws=, =~/.mail=, the notmuch database and =~/Sync=. Retention is 7 daily, 4 weekly and 6 monthly snapshots.
+
+Any restic command can be passed through:
+#+begin_src sh
+kite-backup snapshots
+kite-backup restore latest --target /tmp/restore
+#+end_src
+
+The repository password is the =pass= entry =restic/kite=. The password store is itself inside the backup, so keep a copy of that password somewhere else.
+
+* Git
+The ssh key is chosen from the remote URL, not from where a repository is cloned: =benny-ouattara/*= remotes use the personal key and =jazafund/*= remotes the company key (=git/*.gitconfig=, included from =home.nix=). Without that, ssh offers the agent's key first and GitHub signs you in as the wrong account.
+
+=git dft= shows a structural diff with difftastic; plain =git diff= is unchanged.
 
 * Emacs (Doom)
 Literate config in =doom/config.org=, tangled to =config.el=.
@@ -229,16 +297,18 @@ Literate config in =doom/config.org=, tangled to =config.el=.
 | hyperfine  | Command benchmarking         |            |
 | tldr       | Simplified man pages         |            |
 | just       | Task runner                  |            |
-| restic     | Backups                      |            |
+| restic     | Backups                      | kite-backup |
+| nvim       | Terminal editor, =$EDITOR=   |            |
+| atuin      | Shell history search         | Ctrl+R     |
+| aichat     | LLM client for otter         | ask, think, code |
+| himalaya   | Terminal mail client         |            |
 
-* Nix-Darwin Services
-- *skhd* — hotkey daemon
-- *sketchybar* — status bar
-- *mcron* — cron jobs (mail sync)
+* Services
+- *skhd* — hotkey daemon (nix-darwin)
+- *sketchybar* — status bar (nix-darwin)
+- *yabai* — window manager (Homebrew service)
+- *mcron* — runs =sync-mail= every 5 minutes
+- *backup* — =kite-backup= daily at 18:00
 - *nix.gc* — daily garbage collection (generations older than 14 days) and store optimisation
 
-* Applying Changes
-#+begin_src sh
-cd ~/Code/dotfiles/nix-darwin
-darwin-rebuild switch --flake .#kite
-#+end_src
+Logs are in =~/.logs=; =up logs= tails them.
