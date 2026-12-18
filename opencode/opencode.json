@@ -1,5 +1,8 @@
 {
     "$schema": "https://opencode.ai/config.json",
+    "share": "disabled",
+    "autoupdate": false,
+    "small_model": "deepinfra/deepseek-ai/DeepSeek-V4-Flash",
     "provider": {
         "deepinfra": {
             "npm": "@ai-sdk/openai-compatible",
@@ -10,21 +13,32 @@
             },
             "models": {
                 "deepseek-ai/DeepSeek-V4-Pro": { "name": "DeepSeek V4 Pro" },
+                "deepseek-ai/DeepSeek-V4-Flash": { "name": "DeepSeek V4 Flash" },
                 "moonshotai/Kimi-K2.7-Code": { "name": "Kimi K2.7 Code" }
             }
         }
     },
     "agent": {
         "plan": {
-            "model": "deepinfra/deepseek-ai/DeepSeek-V4-Pro"
-        },
-        "architect": {
-            "model": "deepinfra/deepseek-ai/DeepSeek-V4-Pro"
+            "model": "deepinfra/deepseek-ai/DeepSeek-V4-Pro",
+            "permission": {
+                "bash": {
+                    "*": "ask",
+                    "ls*": "allow",
+                    "cat *": "allow",
+                    "head *": "allow",
+                    "wc *": "allow",
+                    "rg *": "allow",
+                    "fd *": "allow",
+                    "git status*": "allow",
+                    "git diff*": "allow",
+                    "git log*": "allow",
+                    "git show*": "allow",
+                    "git blame*": "allow"
+                }
+            }
         },
         "build": {
-            "model": "deepinfra/moonshotai/Kimi-K2.7-Code"
-        },
-        "developer": {
             "model": "deepinfra/moonshotai/Kimi-K2.7-Code"
         },
         "explore": {

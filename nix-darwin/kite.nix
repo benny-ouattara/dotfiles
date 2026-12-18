@@ -23,6 +23,16 @@ let
   marimo = pkgs.writeShellScriptBin "marimo" ''
     exec ${pkgs.uv}/bin/uvx --from "marimo[sql]==0.25.2" --with ruff marimo "$@"
   '';
+  opencode = pkgs.writeShellScriptBin "opencode" ''
+    if [ -z "''${DEEPINFRA_API_KEY:-}" ]; then
+      if key=$(${pkgs.pass}/bin/pass show api/deepinfra 2>/dev/null); then
+        export DEEPINFRA_API_KEY="''${key%%$'\n'*}"
+      else
+        echo "opencode: no pass entry api/deepinfra (pass insert api/deepinfra)" >&2
+      fi
+    fi
+    exec ${pkgs.opencode}/bin/opencode "$@"
+  '';
   kite-backup = pkgs.writeShellScriptBin "kite-backup" ''
     export PATH="${
       pkgs.lib.makeBinPath [
@@ -277,7 +287,7 @@ in
     pkgs.mqttx-cli
 
     # AI coding agents and local models (Claude Code is a cask)
-    pkgs.opencode
+    opencode # wrapper above: adds the API key from pass
     pkgs.codex
     pkgs.gemini-cli
     pkgs.pi-coding-agent
