@@ -1,3 +1,5 @@
+# Personal GitHub repos (benny-ouattara). Included by remote URL, see
+# nix-darwin/home.nix.
 [core]
 	# IdentitiesOnly: without it ssh offers the agent's keys first, so GitHub
 	# authenticates as whichever account owns those instead of this key.

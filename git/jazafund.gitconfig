@@ -1,3 +1,5 @@
+# Company GitHub repos (jazafund). Included by remote URL, see
+# nix-darwin/home.nix.
 [core]
 	# IdentitiesOnly: use this key only, not whatever the agent offers first.
 	sshCommand = ssh -i ~/.ssh/jazacash -o IdentitiesOnly=yes # jazacash ssh key

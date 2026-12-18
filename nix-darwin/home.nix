@@ -70,7 +70,6 @@
     };
   };
 
-
   programs.direnv = {
     enable = true;
     enableZshIntegration = true;
@@ -91,10 +90,12 @@
   programs.git = {
     enable = true;
 
+    signing.format = null;
+
     settings = {
       user = {
         name = "Ben";
-        email = "ben.ouattara@proton.me";
+        email = "ben.abubakar@proton.me";
       };
       alias = {
         amend = "commit --amend -C HEAD";
@@ -114,12 +115,17 @@
           + " --abbrev-commit --date=relative --show-notes=*";
       };
 
-      gpg.format = "openpgp";
-      gpg.openpgp.program = "gpg";
+      init.defaultBranch = "master";
+      commit.verbose = true;
+      diff.algorithm = "histogram";
+      tag.sort = "version:refname";
+      help.autocorrect = "prompt";
       pull.rebase = true;
       push.autoSetupRemote = true;
       fetch.prune = true;
       rebase.autoStash = true;
+      rebase.autoSquash = true;
+      rebase.updateRefs = true;
       rerere.enabled = true;
       merge.conflictStyle = "zdiff3";
       branch.sort = "-committerdate";
@@ -129,17 +135,21 @@
       difftool.prompt = false;
       difftool.difftastic.cmd = "${pkgs.difftastic}/bin/difft \"$LOCAL\" \"$REMOTE\"";
       pager.difftool = true;
-
-      color = {
-        status = "auto";
-        diff = "auto";
-        branch = "auto";
-        interactive = "auto";
-        ui = "auto";
-        sh = "auto";
-      };
     };
 
+    # Pick the ssh key from the remote, not from where the repo is cloned.
+    includes = [
+      {
+        condition = "hasconfig:remote.*.url:git@github.com:benny-ouattara/**";
+        path = "~/.config/git/dotfiles.gitconfig";
+      }
+      {
+        condition = "hasconfig:remote.*.url:git@github.com:jazafund/**";
+        path = "~/.config/git/jazafund.gitconfig";
+      }
+    ];
+
+    # Names without a slash match at any depth, case-insensitively on macOS.
     ignores = [
       "*.elc"
       ".clean"
@@ -147,11 +157,14 @@
       ".DS_Store"
       ".env"
       ".env.*"
+      "!.env.example"
+      "!.env.sample"
+      "!.env.template"
       "node_modules/"
-      "TAGS"
-      "result"
-      "result-*"
-      "tags"
+      "/TAGS"
+      "/tags"
+      "/result"
+      "/result-*"
     ];
   };
 
@@ -259,52 +272,52 @@
 
     initContent = lib.mkMerge [
       (lib.mkBefore ''
-      export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-    '')
+        export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+      '')
 
       # Default order, so this runs after the fzf integration has defined
       # the widgets.
       ''
-      # Home Manager points HELPDIR at its own zsh build, which has no help
-      # for the version macOS ships as the login shell. Prefer the running
-      # shell's own help files when they exist (used by run-help).
-      [[ -d /usr/share/zsh/$ZSH_VERSION/help ]] && HELPDIR=/usr/share/zsh/$ZSH_VERSION/help
+        # Home Manager points HELPDIR at its own zsh build, which has no help
+        # for the version macOS ships as the login shell. Prefer the running
+        # shell's own help files when they exist (used by run-help).
+        [[ -d /usr/share/zsh/$ZSH_VERSION/help ]] && HELPDIR=/usr/share/zsh/$ZSH_VERSION/help
 
-      # Re-bind the widgets to available Ctrl keys
-      # Ctrl-F: Find Files (Replacing Ctrl-T)
-      # Ctrl-G: Get History (Replacing Ctrl-R)
-      # Ctrl-B: Browse/CD (Replacing Alt-C)
+        # Re-bind the widgets to available Ctrl keys
+        # Ctrl-F: Find Files (Replacing Ctrl-T)
+        # Ctrl-G: Get History (Replacing Ctrl-R)
+        # Ctrl-B: Browse/CD (Replacing Alt-C)
 
-      bindkey '^F' fzf-file-widget      # Ctrl + F
-      bindkey '^G' fzf-history-widget   # Ctrl + G
-      bindkey '^B' fzf-cd-widget        # Ctrl + B
+        bindkey '^F' fzf-file-widget      # Ctrl + F
+        bindkey '^G' fzf-history-widget   # Ctrl + G
+        bindkey '^B' fzf-cd-widget        # Ctrl + B
 
-      # broot's shell function (from `broot --print-shell-function zsh`): runs
-      # broot and evaluates the command it hands back, which is how Alt+Enter
-      # can cd the shell.
-      function br {
-        local cmd cmd_file code
-        cmd_file=$(mktemp)
-        if broot --outcmd "$cmd_file" "$@"; then
-          cmd=$(<"$cmd_file")
-          command rm -f "$cmd_file"
-          eval "$cmd"
-        else
-          code=$?
-          command rm -f "$cmd_file"
-          return "$code"
-        fi
-      }
+        # broot's shell function (from `broot --print-shell-function zsh`): runs
+        # broot and evaluates the command it hands back, which is how Alt+Enter
+        # can cd the shell.
+        function br {
+          local cmd cmd_file code
+          cmd_file=$(mktemp)
+          if broot --outcmd "$cmd_file" "$@"; then
+            cmd=$(<"$cmd_file")
+            command rm -f "$cmd_file"
+            eval "$cmd"
+          else
+            code=$?
+            command rm -f "$cmd_file"
+            return "$code"
+          fi
+        }
 
-      # Ctrl+X Ctrl+B: pick a directory in broot, Alt+Enter to cd into it.
-      # Not bare Ctrl+X: that is a prefix key (^X^E, ^Xu, ...), so zsh would
-      # wait out KEYTIMEOUT before firing.
-      function _broot_widget() {
-        br --only-folders --no-sizes < $TTY
-        zle reset-prompt
-      }
-      zle -N _broot_widget
-      bindkey '^X^B' _broot_widget
+        # Ctrl+X Ctrl+B: pick a directory in broot, Alt+Enter to cd into it.
+        # Not bare Ctrl+X: that is a prefix key (^X^E, ^Xu, ...), so zsh would
+        # wait out KEYTIMEOUT before firing.
+        function _broot_widget() {
+          br --only-folders --no-sizes < $TTY
+          zle reset-prompt
+        }
+        zle -N _broot_widget
+        bindkey '^X^B' _broot_widget
       ''
     ];
   };
