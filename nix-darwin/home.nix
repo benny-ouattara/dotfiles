@@ -43,7 +43,8 @@
   programs.aichat = {
     enable = true;
     settings = {
-      model = "ollama:deepseek-r1:1.5b";
+      # Models must exist on otter's Ollama server (`curl otter:11434/api/tags`).
+      model = "ollama:deepseek-r1:14b";
       clients = [
         {
           type = "openai-compatible";
@@ -51,7 +52,13 @@
           api_base = "http://otter:11434/v1";
           models = [
             {
-              name = "deepseek-r1:32b";
+              name = "deepseek-r1:14b";
+              supports_function_calling = true;
+              supports_vision = false;
+            }
+            {
+              # used by the `think` alias
+              name = "mistral:latest";
               supports_function_calling = true;
               supports_vision = false;
             }
@@ -61,20 +68,6 @@
     };
   };
 
-  # programs.aider-chat = {
-  #   enable = true;
-  #   settings = {
-  #     architect = true;
-  #     auto-accept-architect = false;
-  #     cache-prompts = true;
-  #     check-model-accepts-settings = false;
-  #     dark-mode = true;
-  #     dirty-commits = false;
-  #     lint = true;
-  #     show-model-warnings = false;
-  #     verify-ssl = false;
-  #   };
-  # };
 
   programs.direnv = {
     enable = true;
@@ -210,18 +203,18 @@
     enableCompletion = true;
     # The only compinit call; a second one in initContent used to rebuild
     # .zcompdump on every startup (~2.8s per shell).
-    completionInit = "autoload -U compinit && compinit -i";
+    # The dump is per zsh version: the login shell is macOS's /bin/zsh while
+    # `zsh` on PATH is the Nix build, and a shared dump is rebuilt every time
+    # the other version starts.
+    completionInit = "autoload -U compinit && compinit -i -d \"\$ZDOTDIR/.zcompdump-\$ZSH_VERSION\"";
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     dotDir = "${config.xdg.configHome}/zsh";
 
-    oh-my-zsh = {
-      enable = false;
-      theme = "gozilla";
-    };
-
     history = {
-      size = 50000;
+      # Equal on purpose: zsh can only save what it holds in memory, so a
+      # larger `save` than `size` has no effect.
+      size = 500000;
       save = 500000;
       path = "${config.xdg.configHome}/zsh/history";
       ignoreAllDups = true;
@@ -238,8 +231,6 @@
     };
 
     shellAliases = {
-      aider = "OLLAMA_API_BASE=\"http://otter:11434\" aider";
-      snore = "sudo -v; while true; do sudo -n true; sleep 60; kill -0 \"$$\" || exit; done 2>/dev/null &";
       r = "ranger";
       # ssh that installs kitty's terminfo on the remote first, so
       # TERM=xterm-kitty works there. Plain `ssh` is left alone for the
@@ -257,7 +248,6 @@
       zstats = "zoxide query -l"; # See your most visited paths
       otter-on = "ssh -M -S ~/.ssh/master-ben@otter:22 -fN otter";
       otter-off = "ssh -S ~/.ssh/master-ben@otter:22 -O exit otter";
-      sbcl = "${pkgs.rlwrap}/bin/rlwrap sbcl";
       guile = "${pkgs.rlwrap}/bin/rlwrap guile";
       info = "info --vi-keys";
       oc-on = "ssh -f oc-tunnel";
@@ -267,23 +257,17 @@
 
     initContent = lib.mkMerge [
       (lib.mkBefore ''
-      # Prevent duplicate entries in PATH
-      typeset -U path
-
-      ZSH_DISABLE_COMPFIX=true
-
       export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-      # source /nix/var/nix/profiles/per-user/$USER/profile/etc/profile.d/nix.sh
-
-      if hash jenv 2>/dev/null; then
-         eval "$(jenv init -)"
-      fi
-
     '')
 
       # Default order, so this runs after the fzf integration has defined
       # the widgets.
       ''
+      # Home Manager points HELPDIR at its own zsh build, which has no help
+      # for the version macOS ships as the login shell. Prefer the running
+      # shell's own help files when they exist (used by run-help).
+      [[ -d /usr/share/zsh/$ZSH_VERSION/help ]] && HELPDIR=/usr/share/zsh/$ZSH_VERSION/help
+
       # Re-bind the widgets to available Ctrl keys
       # Ctrl-F: Find Files (Replacing Ctrl-T)
       # Ctrl-G: Get History (Replacing Ctrl-R)
