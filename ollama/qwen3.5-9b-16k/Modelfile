@@ -1,0 +1,11 @@
+# model: qwen3.5:9b-16k
+#
+# qwen3.5:9b with a 16k context. otter's Ollama loads models with a 4096-token
+# context and silently drops the start of anything longer; the OpenAI-style
+# API that aichat uses cannot ask for more per request, so the size has to be
+# part of the model. Context costs memory on a CPU-only machine, hence 16k and
+# not the model's maximum.
+#
+# Deploy with `up models` (runs `ollama create` against otter).
+FROM qwen3.5:9b
+PARAMETER num_ctx 16384

@@ -193,6 +193,18 @@ backup: ## Run the restic backup to otter now
 backup-status: ## List backup snapshots on otter
 	@kite-backup snapshots --compact
 
+## --- Models ---
+
+# Each ollama/*/Modelfile starts with "# model: <name>". The local ollama is
+# only a client; the models are built and stored on otter.
+models: ## Create or update otter's Ollama models from ollama/*/Modelfile
+	@for f in $(FLAKE_DIR)/../ollama/*/Modelfile; do \
+		name=$$(sed -n 's/^# model: *//p' $$f | head -1); \
+		if [ -z "$$name" ]; then echo "skipping $$f: no '# model:' line"; continue; fi; \
+		echo "$(CYAN)>>> $$name$(RESET)"; \
+		OLLAMA_HOST=http://otter:11434 ollama create "$$name" -f "$$f" || exit 1; \
+	done
+
 ## --- Logging ---
 
 logs: ## Tail all system and service logs in one view

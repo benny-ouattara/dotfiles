@@ -48,7 +48,7 @@
     enable = true;
     settings = {
       # Models must exist on otter's Ollama server (`ollama list`).
-      model = "ollama:qwen3.5:9b";
+      model = "ollama:qwen3.5:9b-16k";
       clients = [
         {
           type = "openai-compatible";
@@ -58,22 +58,27 @@
           # of ~12 s for a one-line answer on otter's CPU. Use `think` when
           # reasoning is wanted.
           patch.chat_completions."qwen3\\.5:.*".body.reasoning_effort = "none";
-          # otter loads every model with a 4096-token context and drops the
-          # start of anything longer without saying so; the OpenAI endpoint
-          # cannot ask for more. max_input_tokens makes aichat refuse such a
-          # prompt instead. Raise it if OLLAMA_CONTEXT_LENGTH is raised there.
+          # otter loads a model with a 4096-token context unless its Modelfile
+          # says otherwise, and drops the start of anything longer without
+          # saying so; the OpenAI endpoint cannot ask for more per request.
+          # max_input_tokens makes aichat refuse such a prompt instead. The
+          # -16k model is built from ollama/ in this repo (`up models`); give
+          # another model the same treatment before raising its limit here.
           models =
             map
-              (name: {
-                inherit name;
-                max_input_tokens = 3500;
+              (m: {
+                name = m.name;
+                max_input_tokens = m.limit or 3500;
               })
               [
-                "qwen3.5:9b" # ask: fast general answers
-                "deepseek-r1:14b" # think: reasoning
-                "qwen2.5-coder:14b" # code
-                "gemma3:12b"
-                "gpt-oss:20b"
+                {
+                  name = "qwen3.5:9b-16k"; # ask: fast general answers
+                  limit = 15000;
+                }
+                { name = "deepseek-r1:14b"; } # think: reasoning
+                { name = "qwen2.5-coder:14b"; } # code
+                { name = "gemma3:12b"; }
+                { name = "gpt-oss:20b"; }
               ];
         }
       ];
