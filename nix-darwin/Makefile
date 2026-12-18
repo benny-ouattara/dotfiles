@@ -36,7 +36,7 @@ check-sudo:
 kite: check-sudo ## Rebuild and switch nix-darwin and Home-Manager
 	@echo "$(CYAN)>>> Applying Kite Flake (kite)...$(RESET)"
 	@sudo $(DARWIN_REB) switch --flake $(FLAKE_DIR)#kite
-	@echo "Darwin generation: $$($(DARWIN_REB) --list-generations | tail -1)"
+	@echo "Now on generation $$(readlink /nix/var/nix/profiles/system | cut -d- -f2)"
 
 %!: ## Suffix with ! to run a profile (e.g., make kite!)
 	@echo "$(CYAN)>>> Activating profile: $*...$(RESET)"
