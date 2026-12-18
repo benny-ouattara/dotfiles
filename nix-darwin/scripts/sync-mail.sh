@@ -5,9 +5,13 @@ lock_dir="$HOME/.cache/mail-sync.lock"
 # Kept outside ~/.mail so that notmuch does not index the dumps as mail.
 backup_dir="$HOME/.local/state/notmuch/tag-backups"
 
-groups="jcash-support jcash-ops jcash-compliance jcash-info jcash-fraud
-        jcash-hr jcash-sales jcash-system jgroup-ben jgroup-system
-        jfund gmail protonmail"
+# One list per server. The servers are synced in parallel so that a stall on
+# one does not hold up the others; accounts on the same server stay sequential
+# to keep the number of simultaneous logins down.
+mxroute="jcash-support jcash-ops jcash-compliance jcash-info jcash-fraud
+         jcash-hr jcash-sales jcash-system jgroup-ben jgroup-system"
+proton="jfund protonmail"
+gmail="gmail"
 
 # mcron fires every 5 minutes; skip if the previous run is still going,
 # otherwise two mbsync processes race on the same maildirs and state files.
@@ -22,22 +26,42 @@ if ! mkdir "$lock_dir" 2>/dev/null; then
   fi
 fi
 echo $$ > "$lock_dir/pid"
-trap 'rm -rf "$lock_dir"' EXIT
+
+results=$(mktemp -d)
+trap 'rm -rf "$lock_dir" "$results"' EXIT
+
+# Sync the given groups in order; record each outcome as a file in $results.
+sync_groups() {
+  for group in "$@"; do
+    err="$results/$group.err"
+    if mbsync "$group" 2>"$err"; then
+      : > "$results/$group.ok"
+    else
+      : > "$results/$group.failed"
+    fi
+    # The Proton Bridge channels talk cleartext to 127.0.0.1 by design; that
+    # warning alone accounted for ~32k lines of the error log.
+    grep -v 'Password is being sent in the clear' "$err" >&2 || true
+    sleep 1
+  done
+}
+
+# shellcheck disable=SC2086  # the lists are meant to be word-split
+{
+  sync_groups $mxroute &
+  sync_groups $proton &
+  sync_groups $gmail &
+  wait
+}
 
 failed=""
 synced=0
-for group in $groups; do
-  err=$(mktemp)
-  if mbsync "$group" 2>"$err"; then
+for group in $mxroute $proton $gmail; do
+  if [ -f "$results/$group.ok" ]; then
     synced=$((synced + 1))
   else
     failed="$failed $group"
   fi
-  # The Proton Bridge channels talk cleartext to 127.0.0.1 by design; that
-  # warning alone accounted for ~32k lines of the error log.
-  grep -v 'Password is being sent in the clear' "$err" >&2 || true
-  rm -f "$err"
-  sleep 1
 done
 
 if [ -n "$failed" ]; then
@@ -53,6 +77,13 @@ notmuch new
 # afew 3.0.1 imports the deprecated pkg_resources; the resulting UserWarning
 # was most of mcron.err.log.
 PYTHONWARNINGS="ignore::UserWarning" afew -n -t
+
+# afew only sees new messages. Mail moved on the server (trashed, archived or
+# marked as spam from a phone or webmail) is an existing message in a new
+# folder, so give it the state of the folder it now lives in.
+notmuch tag +trash -inbox -- 'tag:inbox and folder:/trash/ and not folder:/INBOX/'
+notmuch tag +spam -inbox -- 'tag:inbox and folder:/spam/ and not folder:/INBOX/'
+notmuch tag -inbox -- 'tag:inbox and folder:/archive/ and not folder:/INBOX/'
 
 # Keep the inbox a working queue: mail that has been read, is not flagged and
 # is over 30 days old is archived (the tag is removed; nothing is deleted or

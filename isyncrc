@@ -1,3 +1,13 @@
+# mbsync configuration, shared by kite and otter (~/.mbsyncrc links here on
+# otter). Run through sync-mail, which also drives notmuch and afew.
+
+# Keep the server's arrival date on pulled files and the original date on
+# uploaded ones; without it both get the time of the sync.
+CopyArrivalDate yes
+
+# Archive channels exist only for accounts whose server has an Archive folder:
+# mbsync fails a channel when the folder is missing on both sides.
+
 ################################ JCash ##############################################
 IMAPAccount jcash-support
 Host heracles.mxrouting.net
@@ -51,12 +61,20 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel jcash-support-archive
+Far :jcash-support-remote:"Archive"
+Near :jcash-support-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Group jcash-support
 Channel jcash-support-inbox
 Channel jcash-support-sent
 Channel jcash-support-drafts
 Channel jcash-support-trash
 Channel jcash-support-spam
+Channel jcash-support-archive
 
 IMAPAccount jcash-ops
 Host heracles.mxrouting.net
@@ -346,12 +364,20 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel jcash-hr-archive
+Far :jcash-hr-remote:"Archive"
+Near :jcash-hr-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Group jcash-hr
 Channel jcash-hr-inbox
 Channel jcash-hr-sent
 Channel jcash-hr-drafts
 Channel jcash-hr-trash
 Channel jcash-hr-spam
+Channel jcash-hr-archive
 
 IMAPAccount jcash-sales
 Host heracles.mxrouting.net
@@ -464,12 +490,20 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel jcash-system-archive
+Far :jcash-system-remote:"Archive"
+Near :jcash-system-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Group jcash-system
 Channel jcash-system-inbox
 Channel jcash-system-sent
 Channel jcash-system-drafts
 Channel jcash-system-trash
 Channel jcash-system-spam
+Channel jcash-system-archive
 
 ################################ PERSONAL GMAIL ##############################################
 IMAPAccount gmail
@@ -503,6 +537,27 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel gmail-drafts
+Far :gmail-remote:"[Gmail]/Drafts"
+Near :gmail-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-trash
+Far :gmail-remote:"[Gmail]/Trash"
+Near :gmail-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-spam
+Far :gmail-remote:"[Gmail]/Spam"
+Near :gmail-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
 # Gmail exposes exactly 1000 messages per IMAP folder here -- INBOX and Sent
 # Mail both report 1000 far-side, while every other account reports its true
 # size. That is Gmail's "Folder size limits" IMAP setting, not a local cap;
@@ -517,6 +572,9 @@ SyncState *
 Group gmail
 Channel gmail-inbox
 Channel gmail-sent
+Channel gmail-drafts
+Channel gmail-trash
+Channel gmail-spam
 
 ################################# PROTONMAIL ##############################################
 IMAPAccount protonmail
@@ -564,6 +622,13 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel pm-archive
+Far :pm-remote:"Archive"
+Near :pm-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Channel pm-drafts
 Far :pm-remote:"Drafts"
 Near :pm-local:"drafts"
@@ -577,6 +642,7 @@ Channel pm-sent
 Channel pm-drafts
 Channel pm-trash
 Channel pm-spam
+Channel pm-archive
 
 ################################# JFUND ##############################################
 IMAPAccount jfund
@@ -624,6 +690,13 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel jfund-archive
+Far :jfund-remote:"Archive"
+Near :jfund-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Channel jfund-drafts
 Far :jfund-remote:"Drafts"
 Near :jfund-local:"drafts"
@@ -637,6 +710,7 @@ Channel jfund-sent
 Channel jfund-drafts
 Channel jfund-trash
 Channel jfund-spam
+Channel jfund-archive
 
 ################################# JGROUP ##############################################
 IMAPAccount jgroup-ben
@@ -691,12 +765,20 @@ Create Both
 Expunge Both
 SyncState *
 
+Channel jgroup-ben-archive
+Far :jgroup-ben-remote:"Archive"
+Near :jgroup-ben-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
 Group jgroup-ben
 Channel jgroup-ben-inbox
 Channel jgroup-ben-sent
 Channel jgroup-ben-drafts
 Channel jgroup-ben-trash
 Channel jgroup-ben-spam
+Channel jgroup-ben-archive
 
 IMAPAccount jgroup-system
 Host heracles.mxrouting.net

@@ -176,3 +176,9 @@ message = Sent folders
 query = folder:/drafts/
 tags = -inbox
 message = Drafts folders
+
+# Mail archived on the server (phone, webmail): searchable, not in the inbox.
+[Filter.54]
+query = folder:/archive/
+tags = -inbox
+message = Archive folders
