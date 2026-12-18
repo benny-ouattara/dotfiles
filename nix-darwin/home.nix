@@ -25,6 +25,8 @@
     NOTMUCH_CONFIG = "${config.xdg.configHome}/notmuch/default/config";
     EDITOR = "nvim";
     VISUAL = "nvim";
+    # The models run on otter; this makes the local `ollama` a client for it.
+    OLLAMA_HOST = "http://otter:11434";
   };
 
   home.sessionPath = [
@@ -45,26 +47,34 @@
   programs.aichat = {
     enable = true;
     settings = {
-      # Models must exist on otter's Ollama server (`curl otter:11434/api/tags`).
-      model = "ollama:deepseek-r1:14b";
+      # Models must exist on otter's Ollama server (`ollama list`).
+      model = "ollama:qwen3.5:9b";
       clients = [
         {
           type = "openai-compatible";
           name = "ollama";
           api_base = "http://otter:11434/v1";
-          models = [
-            {
-              name = "deepseek-r1:14b";
-              supports_function_calling = true;
-              supports_vision = false;
-            }
-            {
-              # used by the `think` alias
-              name = "mistral:latest";
-              supports_function_calling = true;
-              supports_vision = false;
-            }
-          ];
+          # qwen3.5 reasons before answering unless told not to: ~1 s instead
+          # of ~12 s for a one-line answer on otter's CPU. Use `think` when
+          # reasoning is wanted.
+          patch.chat_completions."qwen3\\.5:.*".body.reasoning_effort = "none";
+          # otter loads every model with a 4096-token context and drops the
+          # start of anything longer without saying so; the OpenAI endpoint
+          # cannot ask for more. max_input_tokens makes aichat refuse such a
+          # prompt instead. Raise it if OLLAMA_CONTEXT_LENGTH is raised there.
+          models =
+            map
+              (name: {
+                inherit name;
+                max_input_tokens = 3500;
+              })
+              [
+                "qwen3.5:9b" # ask: fast general answers
+                "deepseek-r1:14b" # think: reasoning
+                "qwen2.5-coder:14b" # code
+                "gemma3:12b"
+                "gpt-oss:20b"
+              ];
         }
       ];
     };
@@ -256,7 +266,8 @@
       cat = "bat";
       tree = "eza --tree";
       ask = "aichat";
-      think = "aichat --model ollama:mistral:latest";
+      think = "aichat --model ollama:deepseek-r1:14b";
+      code = "aichat --model ollama:qwen2.5-coder:14b";
       reload = "exec $SHELL -l";
       z = "__zoxide_zi";
       ls = "eza";
@@ -318,6 +329,23 @@
         }
         zle -N _broot_widget
         bindkey '^X^B' _broot_widget
+
+        # Ctrl+X Ctrl+A: replace a description typed on the command line with
+        # the shell command for it (aichat -e). Nothing runs until Enter.
+        function _aichat_widget() {
+          [[ -n "$BUFFER" ]] || return
+          local description=$BUFFER command
+          BUFFER+=" ⌛"
+          zle -I && zle redisplay
+          if command=$(aichat -e "$description" 2>/dev/null) && [[ -n "$command" ]]; then
+            BUFFER=$command
+          else
+            BUFFER=$description
+          fi
+          zle end-of-line
+        }
+        zle -N _aichat_widget
+        bindkey '^X^A' _aichat_widget
       ''
     ];
   };
