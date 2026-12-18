@@ -4,7 +4,7 @@ set -e
 # Git runs hooks from the repo root, but allow direct invocation from anywhere.
 cd "$(git rev-parse --show-toplevel)"
 
-echo "🔍 Validating Otter-Ops Fleet..."
+echo "🔍 Validating dotfiles..."
 
 # Validate Nix-Darwin (Nix)
 if command -v nix >/dev/null; then
