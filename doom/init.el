@@ -63,7 +63,10 @@
        (tty +osc)                    ; improve the terminal Emacs experience
 
        :lang
-       (clojure +lsp)                ; java with a lisp
+       ;; No +lsp: clojure-lsp needs ~1.7 GB and 20-50 s per start on jazacash,
+       ;; too much for this 8 GB machine next to the REPL JVMs. CIDER and
+       ;; clj-kondo cover navigation and linting.
+       clojure                       ; java with a lisp
        data                          ; config/data formats
        emacs-lisp                    ; drown in parentheses
        json                          ; At least it ain't XML

@@ -57,7 +57,6 @@
             (import ./overlays/custom-scripts.nix { scriptsPath = ./scripts; })
             (final: prev: {
               babashka = legacy.babashka;
-              clojure-lsp = legacy.clojure-lsp;
               # sbcl = legacy.sbcl;
               clj-kondo = legacy.clj-kondo;
               cljfmt = legacy.cljfmt;

@@ -8,7 +8,9 @@ vim.lsp.config("*", {
 
 -- Servers that come from the system (Nix) rather than Mason. Enable only
 -- those that are on PATH, so a machine without one stays quiet.
-for server, binary in pairs({ clojure_lsp = "clojure-lsp", metals = "metals", nil_ls = "nil" }) do
+-- clojure_lsp is left out on purpose: it needs ~1.7 GB and 20-50 s per start
+-- on jazacash, too much for an 8 GB machine.
+for server, binary in pairs({ metals = "metals", nil_ls = "nil" }) do
   if vim.fn.executable(binary) == 1 then
     vim.lsp.enable(server)
   end

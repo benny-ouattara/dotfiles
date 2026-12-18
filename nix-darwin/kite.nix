@@ -246,7 +246,6 @@ in
     pkgs.clojure
     (pkgs.leiningen.override { jdk = pkgs.jdk25; })
     pkgs.babashka
-    pkgs.clojure-lsp
     pkgs.clj-kondo
     pkgs.cljfmt
 
