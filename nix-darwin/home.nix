@@ -54,16 +54,9 @@
           type = "openai-compatible";
           name = "ollama";
           api_base = "http://otter:11434/v1";
-          # qwen3.5 reasons before answering unless told not to: ~1 s instead
-          # of ~12 s for a one-line answer on otter's CPU. Use `think` when
-          # reasoning is wanted.
+          # qwen3.5 reasons before answering unless told not to: ~1 s instead of 12 s
           patch.chat_completions."qwen3\\.5:.*".body.reasoning_effort = "none";
-          # otter loads a model with a 4096-token context unless its Modelfile
-          # says otherwise, and drops the start of anything longer without
-          # saying so; the OpenAI endpoint cannot ask for more per request.
-          # max_input_tokens makes aichat refuse such a prompt instead. The
-          # -16k model is built from ollama/ in this repo (`up models`); give
-          # another model the same treatment before raising its limit here.
+          # otter loads a model with a 4096-token context unless its Modelfile says otherwise
           models =
             map
               (m: {

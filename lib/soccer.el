@@ -1,62 +1,95 @@
-;;; soccer.el -- Manage upcoming soccer Fixtures -*- lexical-binding: t; -*-
+;;; soccer.el --- Manage upcoming soccer fixtures -*- lexical-binding: t; -*-
 ;;
 ;; Copyright (C) 2023 Ben O
 ;;
-;; Author: Ben O <benny.ouattara@gmail.com>
-;; Maintainer: Ben O <benny.ouattara@gmail.com>
+;; Author: Ben
 ;; Created: February 18, 2023
-;; Modified: February 18, 2023
-;; Version: 0.0.1
+;; Version: 0.1.0
 ;; Keywords: soccer, football, fixtures
-;; Homepage: https://github.com/benny-ouattara/soccer.el
-;; Package-Requires: ((emacs "24.3"))
+;; Homepage: https://github.com/benny-ouattara/dotfiles
+;; Package-Requires: ((emacs "27.1") (dash "2.19") (s "1.12") (f "0.20"))
 ;;
 ;; This file is not part of GNU Emacs.
 ;;
 ;;; Commentary:
 ;;
+;; Follow leagues and teams and list their upcoming fixtures, using the
+;; API-Football v3 API through RapidAPI.
 ;;
+;; The API key is read with auth-source: an entry whose host is the value of
+;; `soccer-api-key' ("api.football.com" by default).
+;;
+;; Followed leagues and teams are kept in one list that outlives the season.
+;; League and team listings are cached per season, since they change from one
+;; season to the next.
 ;;
 ;;; Code:
 
 (require 'cl-lib)
+(require 'subr-x)
 (require 'dash)
+(require 's)
+(require 'f)
+(require 'json)
+(require 'auth-source)
+(require 'url)
+(require 'url-http)
+
+(defvar url-http-end-of-headers)
+(defvar url-http-response-status)
+(defvar doom-cache-dir)
+
+;;;; Options
 
 (defvar soccer-base-url "https://api-football-v1.p.rapidapi.com"
   "Base football API that provides past and realtime soccer data.")
 
-(defvar soccer-season (let ((now (decode-time)))
-                        (if (>= (decoded-time-month now) 8)
-                            (decoded-time-year now)
-                          (1- (decoded-time-year now))))
-  "Soccer season to explore. Defaults to current season (Aug-Jul cycle).")
+(defvar soccer-season nil
+  "Season to explore, as the year it starts in.
+nil means the current season (August to July), worked out on each use so
+that a long-running Emacs follows the change of season.")
 
 (defvar soccer-tz "America/New_York"
-  "Date and time timezone.")
+  "Timezone for fixture dates and times.")
 
 (defvar soccer-debug nil
   "Turn debugging on and off.")
+
+(defvar soccer-request-timeout 20
+  "Seconds to wait for the API before giving up.
+Requests are synchronous, so this is how long Emacs can be blocked.")
+
+(defvar soccer-fixtures-limit 25
+  "Max number of upcoming fixtures to fetch.")
+
+(defvar soccer-api-key "api.football.com"
+  "Host of the auth-source entry that holds the API secret key.")
+
+(defvar soccer-local-store-root
+  (expand-file-name "soccer/" (if (boundp 'doom-cache-dir)
+                                  doom-cache-dir
+                                (locate-user-emacs-file "cache/")))
+  "Directory holding the followed lists and the per-season caches.")
+
+(defvar soccer-league-name-delimiter " - "
+  "Delimiter between league name and league country.")
+
+(defvar soccer-league-download-message
+  "No leagues found locally, downloading will take a while. Would you like to proceed?"
+  "Prompt to get user consent for download.")
+
+;;;; Buffers
+
+(defvar soccer-log-buffer "*soccer-log-buffer*"
+  "Log buffer name.")
+
+(defvar soccer-api-call-buffer "*api-call*"
+  "API call log buffer name.")
 
 (defvar soccer-api-log-template (concat (make-string 20 ?=)
                                         "API CALL: %s"
                                         (make-string 20 ?=))
   "API calls header template.")
-
-(defvar soccer-fixtures-limit 25
-  "Max number of upcoming fixtures to fetch.")
-
-(defvar soccer-team-fixtures-url-template
-  "/v3/fixtures?season=%s&team=%d&timezone=%s&next=%d"
-  "Fixtures URL path template")
-
-(defvar soccer-log-buffer "*soccer-log-buffer*"
-  "Log buffer name.")
-
-(defvar soccer-api-call-buffer  "*api-call*"
-  "API call log buffer name.")
-
-(defvar soccer-api-key  "api.football.com"
-  "Authsource backend entry to retrieve API secret key.")
 
 (defvar soccer-leagues-buffer "*Soccer Leagues*"
   "Leagues buffer name.")
@@ -73,55 +106,8 @@
 (defvar soccer-favorite-fixtures-buffer "*Soccer Favorites*"
   "Favorite fixtures buffer name.")
 
-(defvar soccer-local-store-path (concat doom-cache-dir
-                                        (concat "soccer"
-                                                "/"
-                                                (int-to-string soccer-season)))
-  "Soccer db path prefixed by season.")
+;;;; Models
 
-(defconst soccer-local-store-leagues-path (concat soccer-local-store-path
-                                                  "/leagues")
-  "Leagues db path.")
-
-(defconst soccer-local-store-teams-path (concat soccer-local-store-path
-                                                "/teams")
-  "Teams db path.")
-
-(defvar soccer-leagues-list-url (concat soccer-base-url
-                                        "/v3/leagues")
-  "Endpoint for all leagues worldwide.")
-
-(defvar soccer-local-store-leagues-all-path (concat soccer-local-store-leagues-path
-                                                    "/all.data")
-  "Absolute path where all leagues are stored.")
-
-(defun soccer-local-store-teams-all-path (league-id)
-  "Determines absolute path where all teams belonging to LEAGUE-ID are stored."
-  (concat soccer-local-store-teams-path
-          "/"
-          (int-to-string league-id)
-          "-all.data"))
-
-(defvar soccer-local-store-leagues-followed-path (concat soccer-local-store-leagues-path
-                                                         "/followed.data")
-  "Absolute path where followed leagues are stored.")
-
-(defvar soccer-local-store-teams-followed-path (concat soccer-local-store-teams-path
-                                                         "/followed.data")
-  "Absolute path where followed teams are stored.")
-
-(defvar soccer-league-name-delimiter " - "
-  "Delimiter between league name and league country.")
-
-(defvar soccer-league-download-message
-  "No leagues found locally, downloading will take a while. Would you like to proceed?"
-  "Prompt to get user consent for download.")
-
-(defvar soccer-downloaded-leagues-path (concat soccer-local-store-teams-path
-                                               "/downloaded-leagues.data")
-  "Absolute path where already downloaded leagues's teams are stored.")
-
-;; models
 (cl-defstruct (soccer-team (:constructor soccer-team--create))
   "Represent a soccer team."
   id name code country founded logo)
@@ -134,59 +120,199 @@
   "Represent a soccer league."
   id name type logo country)
 
-(defun soccer-leagues-url (league-id)
-  "Return the URL where to fetch the LEAGUE corresponding to LEAGUE-ID."
-  (concat soccer-base-url (format "/v3/leagues?id=%d&season=%s"
-                                  league-id
-                                  soccer-season)))
+;;;; Season and paths
+
+(defun soccer--season ()
+  "Return the season to use: `soccer-season', or the current one."
+  (or soccer-season
+      (let ((now (decode-time)))
+        (if (>= (decoded-time-month now) 8)
+            (decoded-time-year now)
+          (1- (decoded-time-year now))))))
+
+(defun soccer--season-dir ()
+  "Directory of the current season's cache."
+  (expand-file-name (format "%d/" (soccer--season)) soccer-local-store-root))
+
+(defun soccer--leagues-dir ()
+  "Directory of the current season's league cache."
+  (expand-file-name "leagues/" (soccer--season-dir)))
+
+(defun soccer--teams-dir ()
+  "Directory of the current season's team cache."
+  (expand-file-name "teams/" (soccer--season-dir)))
+
+(defun soccer--all-leagues-path ()
+  "File where all leagues of the current season are stored."
+  (expand-file-name "all.data" (soccer--leagues-dir)))
+
+(defun soccer-league-filename (league-id)
+  "File where the league LEAGUE-ID is stored."
+  (expand-file-name (format "%d.data" league-id) (soccer--leagues-dir)))
+
+(defun soccer-local-store-teams-all-path (league-id)
+  "File where all teams of LEAGUE-ID are stored."
+  (expand-file-name (format "%d-all.data" league-id) (soccer--teams-dir)))
+
+(defun soccer-team-filename (team-id)
+  "File where the team TEAM-ID is stored."
+  (expand-file-name (format "%d.data" team-id) (soccer--teams-dir)))
+
+(defun soccer--downloaded-leagues-path ()
+  "File listing the leagues whose teams were already downloaded."
+  (expand-file-name "downloaded-leagues.data" (soccer--teams-dir)))
+
+(defun soccer--followed-leagues-path ()
+  "File where followed leagues are stored, whatever the season."
+  (expand-file-name "followed-leagues.data" soccer-local-store-root))
+
+(defun soccer--followed-teams-path ()
+  "File where followed teams are stored, whatever the season."
+  (expand-file-name "followed-teams.data" soccer-local-store-root))
+
+;;;; URLs
+
+(defun soccer-leagues-list-url ()
+  "Return the URL listing all leagues worldwide."
+  (concat soccer-base-url "/v3/leagues"))
 
 (defun soccer-teams-url (league-id)
-  "Return the URL where to fetch the TEAMS of the LEAGUE-ID for the SEASON."
-  (concat soccer-base-url (format "/v3/teams?league=%s&season=%d"
+  "Return the URL listing the teams of LEAGUE-ID for the season."
+  (concat soccer-base-url (format "/v3/teams?league=%d&season=%d"
                                   league-id
-                                  soccer-season)))
+                                  (soccer--season))))
 
 (defun soccer-team-fixtures-url (team-id &optional limit)
-  "Return the URL where to fetch the FIXTURES of TEAM-ID."
-  (concat soccer-base-url (format soccer-team-fixtures-url-template
-                                  soccer-season
+  "Return the URL listing up to LIMIT upcoming fixtures of TEAM-ID."
+  (concat soccer-base-url (format "/v3/fixtures?season=%d&team=%d&timezone=%s&next=%d"
+                                  (soccer--season)
                                   team-id
                                   soccer-tz
                                   (or limit soccer-fixtures-limit))))
 
 (defun soccer-rounds-url (league-id &optional current)
-  "Return the URL where to fetch all ROUNDS for a league. CURRENT is the string true or false, it returns current ROUND."
-  (concat soccer-base-url (format "/v3/fixtures/rounds?league=%s&season=%d&current=%s"
+  "Return the URL listing the rounds of LEAGUE-ID.
+CURRENT is the string \"true\" (the default) to get only the current
+round, or \"false\" to get them all."
+  (concat soccer-base-url (format "/v3/fixtures/rounds?league=%d&season=%d&current=%s"
                                   league-id
-                                  soccer-season
+                                  (soccer--season)
                                   (or current "true"))))
 
 (defun soccer-league-fixtures-url (league-id round)
-  "Return the URL where to fetch the FIXTURES of LEAGUE-ID at given ROUND."
-  (concat soccer-base-url (format "/v3/fixtures?league=%s&season=%s&round=%s"
+  "Return the URL listing the fixtures of LEAGUE-ID at ROUND."
+  (concat soccer-base-url (format "/v3/fixtures?league=%d&season=%d&round=%s"
                                   league-id
-                                  soccer-season
-                                  round)))
+                                  (soccer--season)
+                                  (url-hexify-string round))))
 
-(defun soccer-league-filename (league-id)
-  "Determine specific league absolute path."
-  (concat soccer-local-store-leagues-path
-          "/"
-          (int-to-string league-id)
-          ".data"))
+;;;; Storage
 
-(defun soccer-team-filename (team-id)
-  "Determine specific team absolute path."
-  (concat soccer-local-store-teams-path
-          "/"
-          (int-to-string team-id)
-          ".data"))
+(defun soccer--write-to (filepath content)
+  "Write the Lisp object CONTENT to FILEPATH, creating its directory."
+  (make-directory (file-name-directory filepath) t)
+  (let ((print-length nil)
+        (print-level nil))
+    (with-temp-buffer
+      (prin1 content (current-buffer))
+      (write-region nil nil filepath nil 'silent))))
+
+(defun soccer-load-file (filename)
+  "Return the Lisp object stored in FILENAME, or nil if there is none."
+  (when (file-exists-p filename)
+    (with-temp-buffer
+      (insert-file-contents filename)
+      (goto-char (point-min))
+      (ignore-errors (read (current-buffer))))))
+
+(defun soccer--log (content)
+  "Log the string CONTENT to `soccer-log-buffer' when `soccer-debug' is set."
+  (when soccer-debug
+    (with-current-buffer (get-buffer-create soccer-log-buffer)
+      (goto-char (point-max))
+      (insert content)
+      (newline))))
+
+(defun soccer--migrate-followed (new-path old-relative)
+  "Seed NEW-PATH from the newest per-season file at OLD-RELATIVE.
+Followed lists used to live inside each season's directory, so they
+disappeared when the season changed.  Copy the most recent one, once."
+  (unless (file-exists-p new-path)
+    (when (file-directory-p soccer-local-store-root)
+      (when-let* ((seasons (-sort #'string> (-filter (lambda (name)
+                                                       (string-match-p "\\`[0-9]+\\'" name))
+                                                     (directory-files soccer-local-store-root))))
+                  (old (-first #'file-exists-p
+                               (--map (expand-file-name old-relative
+                                                        (expand-file-name it soccer-local-store-root))
+                                      seasons))))
+        (make-directory (file-name-directory new-path) t)
+        (copy-file old new-path)
+        (soccer--log (format "Migrated %s to %s" old new-path))))))
+
+(defun soccer--followed-leagues ()
+  "Return the followed leagues as an alist of (LEAGUE-NAME . SOCCER-LEAGUE)."
+  (soccer--migrate-followed (soccer--followed-leagues-path) "leagues/followed.data")
+  (soccer-load-file (soccer--followed-leagues-path)))
+
+(defun soccer--followed-teams ()
+  "Return the followed teams as an alist of (TEAM-NAME . SOCCER-TEAM)."
+  (soccer--migrate-followed (soccer--followed-teams-path) "teams/followed.data")
+  (soccer-load-file (soccer--followed-teams-path)))
+
+;;;; API
+
+(defun soccer--api-secret ()
+  "Return the API key, or signal a readable error when there is none."
+  (let* ((entry (car (auth-source-search :host soccer-api-key :max 1)))
+         (secret (plist-get entry :secret)))
+    (unless secret
+      (user-error "soccer.el: no auth-source entry for host %s" soccer-api-key))
+    (if (functionp secret) (funcall secret) secret)))
+
+(defun soccer-fetch-url (url)
+  "Fetch URL and return its JSON body as an alist.
+Signal an error, and so cache nothing, when the request times out, the
+server answers with an error status, or the API reports errors in an
+otherwise successful response (bad key, quota used up, wrong parameters).
+Log the full response when `soccer-debug' is non-nil."
+  (let* ((url-request-method "GET")
+         (url-user-agent "soccer.el")
+         (url-request-extra-headers
+          `(("X-Rapidapi-Key" . ,(soccer--api-secret))
+            ("X-Rapidapi-Host" . ,(url-host (url-generic-parse-url soccer-base-url)))))
+         (response-buffer (url-retrieve-synchronously
+                           url 'silent 'inhibit-cookies soccer-request-timeout)))
+    (unless response-buffer
+      (error "soccer.el: no answer from the API within %d seconds"
+             soccer-request-timeout))
+    (when soccer-debug
+      (with-current-buffer (get-buffer-create soccer-api-call-buffer)
+        (goto-char (point-max))
+        (insert (format soccer-api-log-template url))
+        (insert-buffer-substring response-buffer)
+        (newline)))
+    (unwind-protect
+        (with-current-buffer response-buffer
+          (let ((status url-http-response-status)
+                (json (progn
+                        (goto-char (or url-http-end-of-headers (point-min)))
+                        (ignore-errors (json-read)))))
+            (unless (and status (<= 200 status 299))
+              (error "soccer.el: API answered %s: %s"
+                     (or status "no status")
+                     (or (alist-get 'message json) "no details")))
+            (let ((errors (alist-get 'errors json)))
+              (when (and errors (> (length errors) 0))
+                (error "soccer.el: API error: %S" errors)))
+            json))
+      (kill-buffer response-buffer))))
 
 (defun soccer-parse-teams (payload)
-  "Parse soccer team from the PAYLOAD that is an alist of the teams API response."
+  "Parse the teams out of PAYLOAD, the alist of a teams API response."
   (let ((raw-teams (append (alist-get 'response payload) nil)))
     (cl-loop for raw-team in raw-teams
-             collect (let* ((team (alist-get 'team raw-team)))
+             collect (let ((team (alist-get 'team raw-team)))
                        (soccer-team--create :id (alist-get 'id team)
                                             :name (alist-get 'name team)
                                             :code (alist-get 'code team)
@@ -195,449 +321,339 @@
                                             :logo (alist-get 'logo team))))))
 
 (defun soccer-fetch-teams (league-id)
-  "Fetch all the teams in a LEAGUE-ID.
-Return an alist of (TEAM-NAME . TEAM)."
-  (if-let* ((url (soccer-teams-url league-id))
-            (path (soccer-local-store-teams-all-path league-id))
-            (cached (file-exists-p path)))
-      (soccer-load-file path)
-    (soccer--log (format "Team cache miss for league %d, remote call made" league-id))
-    (let* ((teams  (soccer-parse-teams (soccer-fetch-url url)))
-           (pairs (-map (lambda (team)
-                                (cons (soccer-team-name team)
-                                      team))
-                              teams)))
-      (soccer--write-to (soccer-local-store-teams-all-path league-id)
-                        pairs)
-      (dolist (team teams)
-        (soccer--write-to (soccer-team-filename (soccer-team-id team))
-                          (cons (soccer-team-name team)
-                                team)))
-      pairs)))
+  "Return the teams of LEAGUE-ID as an alist of (TEAM-NAME . SOCCER-TEAM).
+Read them from the season's cache when present; otherwise fetch and cache
+them.  An empty answer is not cached."
+  (let ((path (soccer-local-store-teams-all-path league-id)))
+    (or (soccer-load-file path)
+        (let* ((teams (soccer-parse-teams (soccer-fetch-url (soccer-teams-url league-id))))
+               (pairs (--map (cons (soccer-team-name it) it) teams)))
+          (soccer--log (format "Team cache miss for league %d, remote call made" league-id))
+          (when pairs
+            (soccer--write-to path pairs)
+            (dolist (pair pairs)
+              (soccer--write-to (soccer-team-filename (soccer-team-id (cdr pair)))
+                                pair)))
+          pairs))))
 
 (defun soccer--parse-fixtures (json)
-  "Parse fixture structs from API response JSON."
+  "Parse fixture structs from the API response JSON."
   (let ((response (append (alist-get 'response json) nil)))
     (cl-loop for r in response
              collect (let* ((fixture (alist-get 'fixture r))
                             (teams (alist-get 'teams r))
-                            (home (alist-get 'name (alist-get 'home teams)))
-                            (away (alist-get 'name (alist-get 'away teams)))
                             (goals (alist-get 'goals r))
-                            (home-goals (alist-get 'home goals))
-                            (away-goals (alist-get 'away goals))
-                            (league (alist-get 'league r))
-                            (league-name (alist-get 'name league))
-                            (league-round (alist-get 'round league))
-                            (venue (alist-get 'name (alist-get 'venue fixture)))
-                            (timestamp (alist-get 'timestamp fixture))
-                            (status (alist-get 'long (alist-get 'status fixture))))
-                       (soccer-fixture--create :timestamp timestamp
-                                               :venue venue
-                                               :status status
-                                               :league league-name
-                                               :round league-round
-                                               :home home
-                                               :away away
-                                               :home-goals home-goals
-                                               :away-goals away-goals)))))
+                            (league (alist-get 'league r)))
+                       (soccer-fixture--create
+                        :timestamp (alist-get 'timestamp fixture)
+                        :venue (alist-get 'name (alist-get 'venue fixture))
+                        :status (alist-get 'long (alist-get 'status fixture))
+                        :league (alist-get 'name league)
+                        :round (alist-get 'round league)
+                        :home (alist-get 'name (alist-get 'home teams))
+                        :away (alist-get 'name (alist-get 'away teams))
+                        :home-goals (alist-get 'home goals)
+                        :away-goals (alist-get 'away goals))))))
 
 (defun soccer-fetch-fixtures (team-id &optional limit)
-  "Fetch upcoming fixtures of TEAM-ID.
-No caching is applied on fixtures since they are dynamic and change on a daily or even hourly basis.
-We want to always see the latest and greatest in fixture details."
+  "Fetch up to LIMIT upcoming fixtures of TEAM-ID.
+Fixtures are never cached: they change daily, sometimes hourly."
   (soccer--parse-fixtures (soccer-fetch-url (soccer-team-fixtures-url team-id limit))))
 
 (defun soccer-fetch-current-round (league-id)
-  "Fetch current ROUND of LEAGUE-ID."
-  (let* ((url (soccer-rounds-url league-id "true"))
-         (json (soccer-fetch-url url))
-         (response (elt (alist-get 'response json) 0)))
-    response))
+  "Fetch the current round of LEAGUE-ID, or nil when there is none."
+  (let ((rounds (alist-get 'response
+                           (soccer-fetch-url (soccer-rounds-url league-id "true")))))
+    (when (> (length rounds) 0)
+      (elt rounds 0))))
 
 (defun soccer-fetch-current-league-fixtures (league-id)
-  "Fetch current ROUND fixtures of LEAGUED-ID."
-  (let* ((round (soccer-fetch-current-round league-id))
-         (url (soccer-league-fixtures-url league-id round)))
-    (soccer--parse-fixtures (soccer-fetch-url url))))
-
-(defun soccer--write-to (filepath content)
-  "Write CONTENT to FILEPATH.
-
-FILEPATH is the absolute path of the destination file.
-CONTENT can be any elisp object."
-  (with-temp-buffer
-    (insert (format "%S" content))
-    (write-file filepath)))
-
-(defun soccer-data-path (dirpath)
-  "Return cache payload at DIRPATH.
-
-DIRPATH is a directory that stores `.data' extended files which contain alist of soccer API responses.
-It returns a list of (FILENAME<.data> . ABSOLUTE-FILEPATH) found at DIRPATH."
-  (unless (file-directory-p dirpath)
-    (mkdir dirpath t))
-  (mapcar (lambda (filepath)
-            (cons (string-to-number (downcase (file-name-base filepath)))
-                  filepath))
-          (f-files dirpath (lambda (filename)
-                             (s-ends-with? ".data" filename)))))
-
-(defun soccer-data-paths ()
-  "Return list of all (FILENAME . FILEPATH) in database.
-
-fILEPATH contains a soccer endpoint API response.
-FILENAME is a symbol representing the file.
-It creates the base databse directory if it doesn't exist alongside its subdirectories."
-  (let* ((leagues-raw (soccer-data-path soccer-local-store-leagues-path))
-         (teams-raw (soccer-data-path soccer-local-store-teams-path)))
-    `((leagues . ,leagues-raw) (teams . ,teams-raw))))
-
-(defun soccer-load-file (filename)
-  "Return content stored in FILENAME.
-The content of FILENAME is expected to be an alist of soccer API response.
-It makes sure to return a list and not a vector."
-  (when (file-exists-p filename)
-    (with-temp-buffer
-      (insert-file-contents filename)
-      (goto-char (point-min))
-      (read (buffer-string)))))
-
-(defun soccer-fetch-url (url)
-  "Fetch content at URL.
-Assumes that response is json formatted and tries to read body into an alist with (json-read).
-The API secret is retrieved from `.authinfo.gpg' or whatever backend that is preferred by `authsource'.
-Logs the full API response if `soccer-debug' is non nil."
-  (let* ((url-request-method "GET")
-         (url-user-agent (format "%s Agent" user-full-name))
-         (url-request-extra-headers `(("X-Rapidapi-Key" .
-                                       ,(funcall
-                                         (plist-get (car
-                                                     (auth-source-search :host soccer-api-key))
-                                                    :secret)))
-                                      ("X-Rapidapi-Host" . "api-football-v1.p.rapidapi.com")))
-         (response-buffer (url-retrieve-synchronously url 'silent 'inhibit-cookies)))
-    (when soccer-debug
-      (with-current-buffer (get-buffer-create soccer-api-call-buffer)
-        (insert (format soccer-api-log-template url))
-        (insert-buffer response-buffer)
-        (newline)))
-    (unwind-protect
-        (with-current-buffer response-buffer
-          (goto-char url-http-end-of-headers)
-          (json-read))
-      (kill-buffer response-buffer))))
-
-(defun soccer--log (content)
-  "Log string content to buffer specified by `soccer-log-buffer' when `soccer-debug' is non nil."
-  (when soccer-debug
-    (with-current-buffer (get-buffer-create soccer-log-buffer nil)
-      (insert content)
-      (newline))))
+  "Fetch the fixtures of the current round of LEAGUE-ID."
+  (let ((round (soccer-fetch-current-round league-id)))
+    (unless round
+      (user-error "soccer.el: league %d has no current round (off-season?)"
+                  league-id))
+    (soccer--parse-fixtures
+     (soccer-fetch-url (soccer-league-fixtures-url league-id round)))))
 
 (defun soccer-downloaded-leagues-p ()
-  "Determines whether leagues have been downloaded locally."
-  (soccer-data-path soccer-local-store-leagues-path))
+  "Non-nil when this season's league list is stored locally."
+  (soccer-load-file (soccer--all-leagues-path)))
+
+(defun soccer--parse-leagues (payload)
+  "Parse PAYLOAD, a leagues API response, into (LEAGUE-NAME . SOCCER-LEAGUE)."
+  (cl-loop for response in (append (alist-get 'response payload) nil)
+           collect (let* ((league (alist-get 'league response))
+                          (country (alist-get 'name (alist-get 'country response)))
+                          (parsed (soccer-league--create
+                                   :id (alist-get 'id league)
+                                   :name (alist-get 'name league)
+                                   :type (alist-get 'type league)
+                                   :country country
+                                   :logo (alist-get 'logo league))))
+                     (cons (concat (soccer-league-name parsed)
+                                   soccer-league-name-delimiter
+                                   (or country ""))
+                           parsed))))
 
 (defun soccer--fetch-all-leagues ()
-  "Fetch and store all leagues worldwide.
-If leagues are present in the local database, return it.
-Otherwise retrieve leagues from remote, store them locally and return it.
-Leagues are stored as an alist of (LEAGUE-NAME . SOCCER-LEAGUE) in
-individual files in `soccer-local-store-leagues-path'."
-  (unless (soccer-downloaded-leagues-p)
-    (let* ((payload (soccer-fetch-url soccer-leagues-list-url))
-           (raw-response (append (alist-get 'response payload) nil))
-           (parsed-leagues (cl-loop for response in raw-response
-                                    collect (let* ((league (alist-get 'league response))
-                                                   (country (alist-get 'country response))
-                                                   (country-name (alist-get 'name country))
-                                                   (id (alist-get 'id league))
-                                                   (name (alist-get 'name league))
-                                                   (type (alist-get 'type league))
-                                                   (logo (alist-get 'logo league)))
-                                              (soccer-league--create :id id
-                                                                     :name name
-                                                                     :type type
-                                                                     :country country-name
-                                                                     :logo logo))))
-           (pairs  (cl-loop for league in parsed-leagues
-                            collect (cons (concat  (soccer-league-name league)
-                                                   soccer-league-name-delimiter
-                                                   (soccer-league-country league))
-                                          league))))
-      (soccer--log "No leagues in datastore, fetch from remote and store.")
-      (soccer--write-to soccer-local-store-leagues-all-path
-                        pairs)
-      (dolist (pair pairs)
-        (let* ((league (cdr pair))
-               (league-id (soccer-league-id league)))
-          (soccer--write-to (soccer-league-filename league-id)
-                            pair)))))
-  (let* ((raw-leagues (soccer-load-file soccer-local-store-leagues-all-path)))
-    raw-leagues))
+  "Return all leagues worldwide as an alist of (LEAGUE-NAME . SOCCER-LEAGUE).
+Read them from the season's cache when present; otherwise fetch and cache
+them.  An empty answer is not cached."
+  (or (soccer-downloaded-leagues-p)
+      (let ((pairs (soccer--parse-leagues
+                    (soccer-fetch-url (soccer-leagues-list-url)))))
+        (soccer--log "No leagues in datastore, fetched from remote.")
+        (when pairs
+          (soccer--write-to (soccer--all-leagues-path) pairs)
+          (dolist (pair pairs)
+            (soccer--write-to (soccer-league-filename (soccer-league-id (cdr pair)))
+                              pair)))
+        pairs)))
 
 (defun soccer--fetch-all-teams ()
-  "Fetch and store all teams of `followed-leagues' for the given season.
-If league's teams is already present, return them.
-Otherwise retrieve teams from remote, store them and return it.
-Team are stored as an alist of (TEAM-NAME . SOCCER-TEAM) in
-individual files in `soccer-local-store-teams-path'."
+  "Return the teams of every followed league, as (TEAM-NAME . SOCCER-TEAM)."
   (let* ((followed-leagues (soccer--followed-leagues))
-         (downloaded-leagues (soccer-load-file soccer-downloaded-leagues-path))
-         (result))
+         (downloaded-leagues (soccer-load-file (soccer--downloaded-leagues-path)))
+         (result nil))
     (dolist (followed followed-leagues)
-      (unless (assoc (car followed) downloaded-leagues)
-        (soccer-fetch-teams (soccer-league-id (cdr followed)))
-        (push followed downloaded-leagues)
-        (soccer--write-to soccer-downloaded-leagues-path downloaded-leagues)))
-    (dolist (followed followed-leagues result)
-      (push (soccer-fetch-teams (soccer-league-id (cdr followed)))
-              result))
-    (-flatten result)))
+      (let ((teams (soccer-fetch-teams (soccer-league-id (cdr followed)))))
+        (when (and teams (not (assoc (car followed) downloaded-leagues)))
+          (push followed downloaded-leagues)
+          (soccer--write-to (soccer--downloaded-leagues-path) downloaded-leagues))
+        (setq result (append teams result))))
+    result))
 
-(defun soccer--followed-leagues ()
-  "If there are followed leagues, return alist of (LEAGUE-NAME . SOCCER-LEAGUE).
-Load alist from local database at `soccer-local-store-leagues-path/followed.data'."
-  (let* ((followed (soccer-load-file soccer-local-store-leagues-followed-path)))
-    followed))
-
-(defun soccer--followed-teams ()
-  "If there are followed teams, return alist of (TEAM-NAME . SOCCER-TEAM).
-Load alist from local database at `soccer-local-store-leagues-path/followed.data'."
-  (let* ((followed (soccer-load-file soccer-local-store-teams-followed-path)))
-    followed))
+(defun soccer--by-timestamp (fixtures)
+  "Return FIXTURES sorted from the earliest to the latest."
+  (-sort (lambda (x y)
+           (< (or (soccer-fixture-timestamp x) 0)
+              (or (soccer-fixture-timestamp y) 0)))
+         fixtures))
 
 (defun soccer--fetch-favorite-fixtures (limit)
-  "Fetch upcoming fixtures for teams defined in `soccer-followed-teams'.
-If non nil, gets up to LIMIT fixtures per team, otherwise gets only one upcoming fixture."
-  (let* ((result)
-         (teams (-map #'cdr (soccer--followed-teams))))
-    (dolist (team teams result)
-      (let* ((team-fixtures (soccer-fetch-fixtures (soccer-team-id team)
-                                                   limit))
-             (ordered-fixtures (-sort (lambda (x y)
-                                        (> (soccer-fixture-timestamp x)
-                                           (soccer-fixture-timestamp y)))
-                                      team-fixtures))
-             (chosen-fixtures (-take limit ordered-fixtures)))
-        (push chosen-fixtures result)))
-    (-sort (lambda (x y)
-             (> (soccer-fixture-timestamp x)
-                (soccer-fixture-timestamp y)))
-           (-flatten result))))
+  "Fetch up to LIMIT upcoming fixtures for each followed team."
+  (soccer--by-timestamp
+   (-mapcat (lambda (team)
+              (-take limit (soccer--by-timestamp
+                            (soccer-fetch-fixtures (soccer-team-id team) limit))))
+            (-map #'cdr (soccer--followed-teams)))))
+
+;;;; Following
 
 (defun soccer--download-and-follow-league (league-name)
-  "Interactively select LEAGUE-NAME and tracks it as a `soccer-local-store-leagues-path/followed.data'.
-Teams and upcoming fixtures are derived from `soccer-followed-leagues'."
+  "Add LEAGUE-NAME to the followed leagues."
   (interactive (list (completing-read "Follow league: "
                                       (mapcar #'car (soccer--fetch-all-leagues)))))
-  (let* ((all-leagues (soccer--fetch-all-leagues))
-         (current-leagues (soccer-load-file soccer-local-store-leagues-followed-path))
-         (indexed-league (assoc league-name all-leagues)))
-    (unless (assoc league-name current-leagues)
-      (push indexed-league current-leagues)
-      (soccer--write-to soccer-local-store-leagues-followed-path
-                        current-leagues))))
+  (let ((current-leagues (soccer--followed-leagues))
+        (indexed-league (assoc league-name (soccer--fetch-all-leagues))))
+    (when (and indexed-league (not (assoc league-name current-leagues)))
+      (soccer--write-to (soccer--followed-leagues-path)
+                        (cons indexed-league current-leagues))
+      (message "Following %s" league-name))))
 
+;;;###autoload
 (defun soccer-follow-league ()
-  "Presents a prompt before proceeding with downloading missing leagues."
+  "Follow a league, asking first if the league list has to be downloaded."
   (interactive)
-  (if (soccer-downloaded-leagues-p)
-      (call-interactively #'soccer--download-and-follow-league)
-    (and (yes-or-no-p soccer-league-download-message)
-         (call-interactively #'soccer--download-and-follow-league))))
+  (when (or (soccer-downloaded-leagues-p)
+            (yes-or-no-p soccer-league-download-message))
+    (call-interactively #'soccer--download-and-follow-league)))
 
+;;;###autoload
 (defun soccer-unfollow-league (league-name)
-  "Interactively select LEAGUE-NAME and stops trackin it in `soccer-local-store-leagues-path/followed.data'."
+  "Stop following LEAGUE-NAME."
   (interactive (list (completing-read "Unfollow league: "
-                                      (-map #'car (soccer-load-file soccer-local-store-leagues-followed-path)))))
-  (let* ((all-leagues (soccer--fetch-all-leagues))
-         (current-leagues (soccer-load-file soccer-local-store-leagues-followed-path))
-         (chosen-league (assoc league-name all-leagues))
-         (updated-leagues (remove chosen-league current-leagues)))
-    (when chosen-league
-      (soccer--write-to soccer-local-store-leagues-followed-path
-                        updated-leagues)
+                                      (-map #'car (soccer--followed-leagues)))))
+  (let ((current-leagues (soccer--followed-leagues)))
+    (when (assoc league-name current-leagues)
+      (soccer--write-to (soccer--followed-leagues-path)
+                        (--remove (equal (car it) league-name) current-leagues))
       (message "Unfollowed %s" league-name))))
 
+;;;###autoload
 (defun soccer-follow-team (team-name)
-  "Interactively select TEAM-NAME to follow and tracks it as `soccer-local-store-teams-path/followed.data'.
-These are considered as favorite teams and their next fixtures can be queried."
+  "Add TEAM-NAME, a team of a followed league, to the followed teams."
   (interactive (list (completing-read "Follow team: "
                                       (mapcar #'car (soccer--fetch-all-teams)))))
-  (let* ((all-teams (soccer--fetch-all-teams))
-         (current-teams (soccer-load-file soccer-local-store-teams-followed-path))
-         (indexed-team (assoc team-name all-teams)))
-    (unless (assoc team-name current-teams)
-      (push indexed-team current-teams)
-      (soccer--write-to soccer-local-store-teams-followed-path
-                        current-teams))))
+  (let ((current-teams (soccer--followed-teams))
+        (indexed-team (assoc team-name (soccer--fetch-all-teams))))
+    (when (and indexed-team (not (assoc team-name current-teams)))
+      (soccer--write-to (soccer--followed-teams-path)
+                        (cons indexed-team current-teams))
+      (message "Following %s" team-name))))
 
+;;;###autoload
 (defun soccer-unfollow-team (team-name)
-  "Interactively select TEAM-NAME to unfollow and stops tracking it in `soccer-local-store-teams-path/followed.data'."
+  "Stop following TEAM-NAME."
   (interactive (list (completing-read "Unfollow team: "
-                                      (-map #'car (soccer-load-file soccer-local-store-teams-followed-path)))))
-  (let* ((all-teams (soccer--fetch-all-teams))
-         (current-teams (soccer-load-file soccer-local-store-teams-followed-path))
-         (chosen-team (assoc team-name all-teams))
-         (updated-teams (remove chosen-team current-teams)))
-    (when chosen-team
-      (soccer--write-to soccer-local-store-teams-followed-path
-                        updated-teams)
+                                      (-map #'car (soccer--followed-teams)))))
+  (let ((current-teams (soccer--followed-teams)))
+    (when (assoc team-name current-teams)
+      (soccer--write-to (soccer--followed-teams-path)
+                        (--remove (equal (car it) team-name) current-teams))
       (message "Unfollowed %s" team-name))))
 
+;;;; Tables
+
+(defun soccer--entry-earlier-p (a b)
+  "Non-nil when the fixture of table entry A is before that of entry B.
+The Date and Time columns show text such as \"Fri, Dec 18\", which does not
+sort as a date, so they sort on the fixture itself."
+  (< (or (soccer-fixture-timestamp (car a)) 0)
+     (or (soccer-fixture-timestamp (car b)) 0)))
+
 (defun soccer--fixture-to-entry (fixture &optional with-score)
-  "Convert FIXTURE to a tabulated-list entry. Include score column when WITH-SCORE is non-nil."
-  (let ((cols (list (s-truncate 22 (soccer-fixture-league fixture))
-                    (format-time-string "%a, %b %d" (soccer-fixture-timestamp fixture))
-                    (format-time-string "%I:%M %p" (soccer-fixture-timestamp fixture))
-                    (s-truncate 22 (soccer-fixture-home fixture))
-                    (s-truncate 22 (soccer-fixture-away fixture))
-                    (s-truncate 17 (soccer-fixture-status fixture)))))
+  "Convert FIXTURE to a tabulated-list entry.
+Include a score column when WITH-SCORE is non-nil."
+  (let* ((time (soccer-fixture-timestamp fixture))
+         (cols (list (s-truncate 22 (or (soccer-fixture-league fixture) ""))
+                     (format-time-string "%a, %b %d" time soccer-tz)
+                     (format-time-string "%I:%M %p" time soccer-tz)
+                     (s-truncate 22 (or (soccer-fixture-home fixture) ""))
+                     (s-truncate 22 (or (soccer-fixture-away fixture) ""))
+                     (s-truncate 17 (or (soccer-fixture-status fixture) "")))))
     (when with-score
       (setq cols (append cols (list (format "%s - %s"
-                                           (or (soccer-fixture-home-goals fixture) "")
-                                           (or (soccer-fixture-away-goals fixture) ""))))))
-    (setq cols (append cols (list (soccer-fixture-round fixture))))
-    (list fixture (apply #'vector cols))))
+                                            (or (soccer-fixture-home-goals fixture) "")
+                                            (or (soccer-fixture-away-goals fixture) ""))))))
+    (list fixture (apply #'vector (append cols (list (or (soccer-fixture-round fixture) "")))))))
+
+(defun soccer--show (buffer mode fill)
+  "Display BUFFER in MODE after calling FILL to set its table entries."
+  (with-current-buffer buffer
+    (funcall mode)
+    (funcall fill)
+    (tabulated-list-print))
+  (display-buffer buffer))
 
 (defun soccer-favorite-fixtures--entries (limit)
-  "Populate table entries with upcoming fixtures for `followed' teams."
-  (setq tabulated-list-entries nil)
-  (let* ((fixtures (soccer--fetch-favorite-fixtures limit)))
-    (dolist (fixture fixtures)
-      (push (soccer--fixture-to-entry fixture t)
-            tabulated-list-entries))))
-
+  "Set the table entries to the next LIMIT fixtures of each followed team."
+  (setq tabulated-list-entries
+        (--map (soccer--fixture-to-entry it t)
+               (soccer--fetch-favorite-fixtures limit))))
 
 (defun soccer-league-fixtures--entries (league-id)
-  "Populate table entries with upcoming league fixtures."
-  (setq tabulated-list-entries nil)
-  (let* ((fixtures (soccer-fetch-current-league-fixtures league-id))
-         (ordered-fixtures (-sort (lambda (x y)
-                                    (> (soccer-fixture-timestamp x)
-                                       (soccer-fixture-timestamp y)))
-                                  fixtures)))
-    (dolist (fixture ordered-fixtures)
-      (push (soccer--fixture-to-entry fixture t)
-            tabulated-list-entries))))
+  "Set the table entries to the current round's fixtures of LEAGUE-ID."
+  (setq tabulated-list-entries
+        (--map (soccer--fixture-to-entry it t)
+               (soccer--by-timestamp
+                (soccer-fetch-current-league-fixtures league-id)))))
+
+(defun soccer-fixtures--entries (team-id)
+  "Set the table entries to the upcoming fixtures of TEAM-ID, earliest first."
+  (setq tabulated-list-entries
+        (--map (soccer--fixture-to-entry it nil)
+               (soccer--by-timestamp (soccer-fetch-fixtures team-id)))))
 
 ;;;###autoload
 (define-derived-mode soccer-favorite-fixture-mode tabulated-list-mode "SoccerFavorite"
-  "Mode to view upcoming fixtures of favorite teams."
+  "Mode to view fixtures together with their score."
   (setq tabulated-list-format (vector '("League" 22 t)
-                                      '("Date" 12 t)
-                                      '("Time" 10 t)
+                                      '("Date" 12 soccer--entry-earlier-p)
+                                      '("Time" 10 soccer--entry-earlier-p)
                                       '("Home" 22 t)
                                       '("Away" 22 t)
-                                      '("Status" 15 t)
+                                      '("Status" 17 t)
                                       '("Score" 15 t)
                                       '("Round" 0 t)))
-  ;; (setq tabulated-list-sort-key (cons "Time" t))
+  (tabulated-list-init-header))
+
+;;;###autoload
+(define-derived-mode soccer-fixture-mode tabulated-list-mode "SoccerFixture"
+  "Mode to view upcoming fixtures of a team."
+  (setq tabulated-list-format (vector '("League" 22 t)
+                                      '("Date" 12 soccer--entry-earlier-p)
+                                      '("Time" 10 soccer--entry-earlier-p)
+                                      '("Home" 22 t)
+                                      '("Away" 22 t)
+                                      '("Status" 17 t)
+                                      '("Round" 0 t)))
   (tabulated-list-init-header))
 
 ;;;###autoload
 (defun list-soccer-fixtures (limit &optional buff)
-  "Entry point to list upcoming fixtures for `followed' teams."
+  "List the next LIMIT fixtures of each followed team (one by default).
+Show them in BUFF, or in `soccer-favorite-fixtures-buffer'."
   (interactive "p")
-  (unless buff
-    (setq buff (get-buffer-create soccer-favorite-fixtures-buffer)))
-  (with-current-buffer soccer-favorite-fixtures-buffer
-    (soccer-favorite-fixture-mode)
-    (soccer-favorite-fixtures--entries limit) ;; default limit is 1 for (interactive "p")
-    (tabulated-list-print))
-  (display-buffer soccer-favorite-fixtures-buffer))
+  (soccer--show (or buff (get-buffer-create soccer-favorite-fixtures-buffer))
+                #'soccer-favorite-fixture-mode
+                (lambda () (soccer-favorite-fixtures--entries limit))))
+
+(defun soccer--read-league-id ()
+  "Read a league name with completion and return its id."
+  (let* ((leagues (soccer--fetch-all-leagues))
+         (name (completing-read "Choose league: " (mapcar #'car leagues) nil t)))
+    (soccer-league-id (cdr (assoc name leagues)))))
 
 ;;;###autoload
 (defun list-league-fixtures (league-id &optional buff)
-  "Entry point to list upcoming fixtures in LEAGUE-ID."
-  (interactive (list (let ((league-name (completing-read "Choose league: "
-                                                         (mapcar #'car
-                                                                 (soccer--fetch-all-leagues)))))
-                       (soccer-league-id (cdr (assoc league-name (soccer--fetch-all-leagues)))))))
-  (unless buff
-    (setq buff (get-buffer-create soccer-league-fixtures-buffer)))
-  (with-current-buffer soccer-league-fixtures-buffer
-    (soccer-favorite-fixture-mode)
-    (soccer-league-fixtures--entries league-id)
-    (tabulated-list-print))
-  (display-buffer soccer-league-fixtures-buffer))
+  "List the fixtures of the current round of LEAGUE-ID.
+Show them in BUFF, or in `soccer-league-fixtures-buffer'."
+  (interactive (list (soccer--read-league-id)))
+  (soccer--show (or buff (get-buffer-create soccer-league-fixtures-buffer))
+                #'soccer-favorite-fixture-mode
+                (lambda () (soccer-league-fixtures--entries league-id))))
 
 (defun soccer-leagues-visit-teams (button)
-  "Action when a league is selected from the table.
-Show all the teams that play in that league for that season."
-  (let ((league (button-get button 'league)))
-    (list-soccer-teams (soccer-league-id league))))
+  "Show the teams of the league that BUTTON stands for."
+  (list-soccer-teams (soccer-league-id (button-get button 'league))))
 
 (defun soccer-leagues--entries ()
-  "Populate league table entries with leagues info."
-  (setq tabulated-list-entries nil)
-  (let ((leagues (-map #'cdr (soccer--followed-leagues))))
-    (dolist (league leagues)
-      (push (list league (vector `(,(soccer-league-name league)
-                                   face link
-                                   action soccer-leagues-visit-teams
-                                   help-echo ,(format-message "View `%s' teams"
-                                                              (soccer-league-name league))
-                                   follow-link t
-                                   league ,league)
-                                 (soccer-league-type league)
-                                 (soccer-league-country league)))
-            tabulated-list-entries))))
+  "Set the table entries to the followed leagues."
+  (setq tabulated-list-entries
+        (--map (list it (vector `(,(soccer-league-name it)
+                                  face link
+                                  action soccer-leagues-visit-teams
+                                  help-echo ,(format-message "View `%s' teams"
+                                                             (soccer-league-name it))
+                                  follow-link t
+                                  league ,it)
+                                (or (soccer-league-type it) "")
+                                (or (soccer-league-country it) "")))
+               (-map #'cdr (soccer--followed-leagues)))))
 
 ;;;###autoload
 (define-derived-mode soccer-league-mode tabulated-list-mode "SoccerLeague"
-  "Mode to view soccer leagues.
-Right now, the leagues that are viewed are predefined selection that is hardcoded.
-They represent the three most popular soccer leagues in the world.
-Popularity is assessed based on reported viewership."
+  "Mode to view the followed leagues.
+Follow and unfollow leagues with `soccer-follow-league' and
+`soccer-unfollow-league'."
   (setq tabulated-list-format (vector '("Name" 45 t)
                                       '("Type" 35 t)
                                       '("Country" 0 t)))
-  (add-hook 'tabulated-list-revert-hook 'soccer-leagues--entries nil t)
+  (add-hook 'tabulated-list-revert-hook #'soccer-leagues--entries nil t)
   (tabulated-list-init-header))
 
 ;;;###autoload
 (defun list-soccer-leagues (&optional buff)
-  "Entry function to explore soccer teams and upcoming fixtures."
+  "List the followed leagues; selecting one lists its teams.
+Show them in BUFF, or in `soccer-leagues-buffer'."
   (interactive)
-  (unless buff
-    (setq buff (get-buffer-create soccer-leagues-buffer)))
-  (with-current-buffer soccer-leagues-buffer
-    (soccer-league-mode)
-    (soccer-leagues--entries)
-    (tabulated-list-print))
-  (display-buffer soccer-leagues-buffer))
+  (soccer--show (or buff (get-buffer-create soccer-leagues-buffer))
+                #'soccer-league-mode
+                #'soccer-leagues--entries))
 
 (defun soccer-teams-visit-fixtures (button)
-  "Action when a team is selected from the table.
-
-Show all upcoming fixtures for that team.
+  "Show the upcoming fixtures of the team that BUTTON stands for.
 The number of fixtures is capped by `soccer-fixtures-limit'."
-  (let ((team (button-get button 'team)))
-    (list-soccer-team-fixtures (soccer-team-id team))))
+  (list-soccer-team-fixtures (soccer-team-id (button-get button 'team))))
 
 (defun soccer-teams--entries (league-id)
-  "Populate table entries with the teams of the league identified by LEAGUE-ID."
-  (setq tabulated-list-entries nil)
-  (let ((teams (-map #'cdr (soccer-fetch-teams league-id))))
-    (dolist (team teams)
-      (push (list team (vector `(,(soccer-team-name team)
-                                 face link
-                                 action soccer-teams-visit-fixtures
-                                 help-echo ,(format-message "View `%s' team fixtures"
-                                                            (soccer-team-name team))
-                                 follow-link t
-                                 team ,team)
-                               (or (soccer-team-code team)
-                                   "N/A")
-                               (or (soccer-team-country team)
-                                   "N/A")
-                               (if (soccer-team-founded team)
-                                   (int-to-string (soccer-team-founded team))
-                                 "N/A")))
-            tabulated-list-entries))))
+  "Set the table entries to the teams of LEAGUE-ID."
+  (setq tabulated-list-entries
+        (--map (list it (vector `(,(soccer-team-name it)
+                                  face link
+                                  action soccer-teams-visit-fixtures
+                                  help-echo ,(format-message "View `%s' team fixtures"
+                                                             (soccer-team-name it))
+                                  follow-link t
+                                  team ,it)
+                                (or (soccer-team-code it) "N/A")
+                                (or (soccer-team-country it) "N/A")
+                                (if (soccer-team-founded it)
+                                    (int-to-string (soccer-team-founded it))
+                                  "N/A")))
+               (-map #'cdr (soccer-fetch-teams league-id)))))
 
 ;;;###autoload
 (define-derived-mode soccer-team-mode tabulated-list-mode "SoccerTeam"
@@ -650,60 +666,25 @@ The number of fixtures is capped by `soccer-fixtures-limit'."
 
 ;;;###autoload
 (defun list-soccer-teams (league-id &optional buff)
-  "Entry point to list all soccer teams playing in LEAGUE-ID.
-It reads the desired league from the minibuffer if none is provided."
-  (interactive (list (let ((league-name (completing-read "Choose league: "
-                                                         (mapcar #'car
-                                                                 (soccer--fetch-all-leagues)))))
-                       (soccer-league-id (cdr (assoc league-name (soccer--fetch-all-leagues)))))))
-  (unless buff
-    (setq buff (get-buffer-create soccer-teams-buffer)))
-  (with-current-buffer soccer-teams-buffer
-    (soccer-team-mode)
-    (soccer-teams--entries league-id)
-    (tabulated-list-print))
-  (display-buffer soccer-teams-buffer))
-
-(defun soccer-fixtures--entries (team-id)
-  "Populate table entries with upcoming fixtures for team identified by TEAM-ID.
-TEAM-ID are not known in advance, they are retrieved from the leagues.
-The fixtures are sorted in ascending order of schedule."
-  (setq tabulated-list-entries nil)
-  (let ((fixtures (-sort (lambda (x y)
-                           (> (soccer-fixture-timestamp x)
-                              (soccer-fixture-timestamp y)))
-                         (soccer-fetch-fixtures team-id))))
-    (dolist (fixture fixtures)
-      (push (soccer--fixture-to-entry fixture nil)
-            tabulated-list-entries))))
-
-;;;###autoload
-(define-derived-mode soccer-fixture-mode tabulated-list-mode "SoccerFixture"
-  "Mode to view upcoming fixtures of a team."
-  (setq tabulated-list-format (vector '("League" 22 t)
-                                      '("Date" 12 t)
-                                      '("Time" 10 t)
-                                      '("Home" 22 t)
-                                      '("Away" 22 t)
-                                      '("Status" 17 t)
-                                      '("Round" 0 t)))
-  ;; (setq tabulated-list-sort-key (cons "Time" t))
-  (tabulated-list-init-header))
+  "List the teams playing in LEAGUE-ID; selecting one lists its fixtures.
+Interactively, read the league from the minibuffer.  Show the teams in
+BUFF, or in `soccer-teams-buffer'."
+  (interactive (list (soccer--read-league-id)))
+  (soccer--show (or buff (get-buffer-create soccer-teams-buffer))
+                #'soccer-team-mode
+                (lambda () (soccer-teams--entries league-id))))
 
 ;;;###autoload
 (defun list-soccer-team-fixtures (team-id &optional buff)
-  "Entry point to list upcoming fixtures of a team identified by TEAM-ID."
+  "List the upcoming fixtures of TEAM-ID.
+Interactively, read a team of the followed leagues from the minibuffer.
+Show the fixtures in BUFF, or in `soccer-fixtures-buffer'."
   (interactive (list (let* ((teams (soccer--fetch-all-teams))
-                            (team-name  (completing-read "Team: "
-                                                         (-map #'car teams))))
-                       (soccer-team-id (cdr (assoc team-name teams))))))
-  (unless buff
-    (setq buff (get-buffer-create soccer-fixtures-buffer)))
-  (with-current-buffer soccer-fixtures-buffer
-    (soccer-fixture-mode)
-    (soccer-fixtures--entries team-id)
-    (tabulated-list-print))
-  (display-buffer soccer-fixtures-buffer))
+                            (name (completing-read "Team: " (-map #'car teams) nil t)))
+                       (soccer-team-id (cdr (assoc name teams))))))
+  (soccer--show (or buff (get-buffer-create soccer-fixtures-buffer))
+                #'soccer-fixture-mode
+                (lambda () (soccer-fixtures--entries team-id))))
 
 (provide 'soccer)
 ;;; soccer.el ends here
