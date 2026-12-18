@@ -21,6 +21,8 @@
   home.stateVersion = "23.11";
 
   home.sessionVariables = {
+    # For afew, which does not know notmuch's default config location.
+    NOTMUCH_CONFIG = "${config.xdg.configHome}/notmuch/default/config";
     EDITOR = "nvim";
     VISUAL = "nvim";
   };

@@ -406,7 +406,7 @@
         :map notmuch-search-mode-map
         :desc "Mark as deleted" "d" #'+notmuch/search-delete
         :desc "Mark as spam"    "s" #'+notmuch/search-spam
-        :desc "Undo delete/spam" "u" (cmd! (notmuch-search-tag '("+inbox" "-deleted" "-spam")) (notmuch-search-next-thread))
+        :desc "Undo delete/spam" "u" (cmd! (notmuch-search-tag '("+inbox" "-trash" "-deleted" "-spam")) (notmuch-search-next-thread))
         :desc "Toggle flag"     "x" (cmd! (notmuch-search-tag (if (member "flagged" (notmuch-search-get-tags)) '("-flagged") '("+flagged"))))
         :desc "Archive"         "a" (cmd! (notmuch-search-tag '("-inbox")) (notmuch-search-next-thread))
         :desc "Reply"           "R" #'notmuch-search-reply-to-thread-sender
@@ -416,9 +416,9 @@
         :desc "Toggle flag"     "x" (cmd! (notmuch-tree-tag (if (member "flagged" (notmuch-tree-get-tags)) '("-flagged") '("+flagged"))))
         :desc "Archive"         "a" (cmd! (notmuch-tree-tag '("-inbox")) (notmuch-tree-next-message))
         :map notmuch-show-mode-map
-        :desc "Mark as deleted" "d" (cmd! (notmuch-show-tag '("+deleted" "-inbox")) (notmuch-show-next-open-message))
-        :desc "Mark as spam"    "s" (cmd! (notmuch-show-tag '("+spam" "-inbox")) (notmuch-show-next-open-message))
-        :desc "Undo delete/spam" "u" (cmd! (notmuch-show-tag '("+inbox" "-deleted" "-spam")))
+        :desc "Mark as deleted" "d" (cmd! (notmuch-show-tag +notmuch-delete-tags) (notmuch-show-next-open-message))
+        :desc "Mark as spam"    "s" (cmd! (notmuch-show-tag +notmuch-spam-tags) (notmuch-show-next-open-message))
+        :desc "Undo delete/spam" "u" (cmd! (notmuch-show-tag '("+inbox" "-trash" "-deleted" "-spam")))
         :desc "Toggle flag"     "x" (cmd! (notmuch-show-tag (if (member "flagged" (notmuch-show-get-tags)) '("-flagged") '("+flagged"))))
         :desc "Archive"         "a" (cmd! (notmuch-show-tag '("-inbox")) (notmuch-show-next-open-message))
         :desc "Reply"           "R" #'notmuch-show-reply-sender

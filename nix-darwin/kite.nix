@@ -15,6 +15,9 @@ let
       ]
     }:$PATH"
     export MAIL_LOG_DIR="${log-dir}"
+    # notmuch finds ~/.config/notmuch/default/config on its own, but afew only
+    # looks at $NOTMUCH_CONFIG or ~/.notmuch-config.
+    export NOTMUCH_CONFIG="${home-dir}/.config/notmuch/default/config"
     ${builtins.readFile ./scripts/sync-mail.sh}
   '';
   marimo = pkgs.writeShellScriptBin "marimo" ''

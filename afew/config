@@ -3,28 +3,33 @@
 [ListMailsFilter]
 [ArchiveSentMailsFilter]
 
+# Account tags. Each account has its own maildir, so the folder is the
+# reliable signal: matching on To: alone misses mail that arrived by Cc,
+# Bcc, an alias or a list. The To: clauses stay for mail addressed to one
+# account that was delivered into another's folder.
+
 [Filter.1]
-query = to:benny.ouattara@gmail.com
+query = path:gmail/** OR to:benny.ouattara@gmail.com
 tags = +gmail
 message = Personal gmail
 
 [Filter.2]
-query = to:ben.ouattara@proton.me OR to:ben.abubakar@proton.me OR folder:protonmail/INBOX
+query = path:protonmail/** OR to:ben.ouattara@proton.me OR to:ben.abubakar@proton.me
 tags = +protonmail
 message = Personal protonmail
 
 [Filter.3]
-query = to:jazafund@proton.me OR to:admin@jazafund.com OR to:ben@jazafund.com
+query = path:jfund/** OR to:jazafund@proton.me OR to:admin@jazafund.com OR to:ben@jazafund.com
 tags = +jfund
 message = JazaFund mail
 
 [Filter.4]
-query = to:support@jaza.cash OR to:ops@jaza.cash OR to:compliance@jaza.cash OR to:info@jaza.cash OR to:fraud@jaza.cash OR to:hr@jaza.cash OR to:sales@jaza.cash OR to:system@jaza.cash
+query = path:jcash-support/** OR path:jcash-ops/** OR path:jcash-compliance/** OR path:jcash-info/** OR path:jcash-fraud/** OR path:jcash-hr/** OR path:jcash-sales/** OR path:jcash-system/** OR to:support@jaza.cash OR to:ops@jaza.cash OR to:compliance@jaza.cash OR to:info@jaza.cash OR to:fraud@jaza.cash OR to:hr@jaza.cash OR to:sales@jaza.cash OR to:system@jaza.cash
 tags = +jcash
 message = JazaCash mail
 
 [Filter.5]
-query = to:ben@jazagroup.com OR to:system@jazagroup.com
+query = path:jgroup-ben/** OR path:jgroup-system/** OR to:ben@jazagroup.com OR to:system@jazagroup.com
 tags = +jgroup
 message = JazaGroup mail
 
@@ -34,3 +39,11 @@ tags = +spam; -inbox
 message = Spam folders (InboxFilter blacklists the spam tag, so these stay out of the inbox)
 
 [InboxFilter]
+
+# After InboxFilter, which would otherwise put it straight back: mail that is
+# already in a server Trash folder (deleted from a phone or webmail) is not
+# inbox. `trash` is in notmuch's exclude_tags, so it is hidden from searches.
+[Filter.7]
+query = folder:/trash/
+tags = +trash; -inbox
+message = Trash folders
