@@ -54,6 +54,11 @@ notmuch new
 # was most of mcron.err.log.
 PYTHONWARNINGS="ignore::UserWarning" afew -n -t
 
+# Keep the inbox a working queue: mail that has been read, is not flagged and
+# is over 30 days old is archived (the tag is removed; nothing is deleted or
+# moved on the server).
+notmuch tag -inbox -- 'tag:inbox and not tag:unread and not tag:flagged and date:..30d'
+
 # Tags live only in the Xapian DB and are not re-downloadable; keep 14.
 today=$(date +%F)
 mkdir -p "$backup_dir"
