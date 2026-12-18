@@ -1,4 +1,4 @@
-display-name = "Ben A."
+display-name = "Ben"
 
 # Layout note: the sending backend must be [accounts.<name>.message.send.backend].
 # himalaya silently ignores unknown tables, so a misplaced section configures

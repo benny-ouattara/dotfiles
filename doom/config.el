@@ -195,8 +195,8 @@
         notmuch-hello-auto-refresh t
         notmuch-message-headers-visible nil
         notmuch-always-prompt-for-sender nil
-        notmuch-identities '("Ben A. <benny.ouattara@gmail.com>"
-                             "Ben A. <ben.abubakar@proton.me>"
+        notmuch-identities '("Ben <benny.ouattara@gmail.com>"
+                             "Ben <ben.abubakar@proton.me>"
                              "Jazafund <jazafund@proton.me>"
                              "Jaza Support <support@jaza.cash>"
                              "Jaza Ops <ops@jaza.cash>"
@@ -206,7 +206,7 @@
                              "Jaza HR <hr@jaza.cash>"
                              "Jaza Sales <sales@jaza.cash>"
                              "Jaza System <system@jaza.cash>"
-                             "Ben A. <ben@jazagroup.com>"
+                             "Ben <ben@jazagroup.com>"
                              "Jaza Group System <system@jazagroup.com>"))
 
   (setq sendmail-program (executable-find "msmtp")

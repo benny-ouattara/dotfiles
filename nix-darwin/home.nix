@@ -93,7 +93,7 @@
 
     settings = {
       user = {
-        name = "Ben A.";
+        name = "Ben";
         email = "ben.ouattara@proton.me";
       };
       alias = {

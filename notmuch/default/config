@@ -29,7 +29,7 @@ path=.mail
 # address to which the original email was addressed.
 #
 [user]
-name=Ben A.
+name=Ben
 primary_email=benny.ouattara@gmail.com
 other_email=ben.ouattara@proton.me;ben.abubakar@proton.me;ben.ouattara@protonmail.com;ben.abubakar@protonmail.com;jazafund@proton.me;support@jaza.cash;ops@jaza.cash;compliance@jaza.cash;info@jaza.cash;fraud@jaza.cash;hr@jaza.cash;sales@jaza.cash;system@jaza.cash;admin@jazafund.com;ben@jazafund.com;ben@jazagroup.com;system@jazagroup.com;zangao@spotify.com;
 
