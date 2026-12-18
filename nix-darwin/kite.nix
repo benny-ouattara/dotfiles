@@ -2,7 +2,7 @@
 let
   home-dir = config.users.users.benouattara.home;
   log-dir = home-dir + "/.logs";
-  sync-mail-job = pkgs.writeShellScript "sync-mail" ''
+  sync-mail = pkgs.writeShellScriptBin "sync-mail" ''
     export PATH="${
       pkgs.lib.makeBinPath [
         pkgs.pass
@@ -17,15 +17,9 @@ let
     export MAIL_LOG_DIR="${log-dir}"
     ${builtins.readFile ./scripts/sync-mail.sh}
   '';
-  # marimo (Python notebooks). nixpkgs' package does not build on
-  # x86_64-darwin (its arrow-cpp dependency is marked broken), so run it through uv
-  # Per-notebook dependencies: `marimo edit --sandbox`.
   marimo = pkgs.writeShellScriptBin "marimo" ''
     exec ${pkgs.uv}/bin/uvx --from "marimo[sql]==0.25.2" --with ruff marimo "$@"
   '';
-  # `kite-backup`: on PATH for manual runs and restores, and run daily by the
-  # launchd agent below. /usr/bin supplies the system ssh that restic's sftp
-  # backend shells out to.
   kite-backup = pkgs.writeShellScriptBin "kite-backup" ''
     export PATH="${
       pkgs.lib.makeBinPath [
@@ -38,7 +32,6 @@ let
     }:/usr/bin:/bin"
     ${builtins.readFile ./scripts/backup.sh}
   '';
-  # CPU graph helper for sketchybar, started from sketchybarrc.
   sketchybar-helper = pkgs.stdenv.mkDerivation {
     name = "sketchybar-helper";
     src = ../sketchybar/helper;
@@ -194,6 +187,7 @@ in
     pkgs.custom-scripts
     sketchybar-helper
     kite-backup
+    sync-mail
 
     # Modern replacements for classic tools
     pkgs.bat
@@ -219,6 +213,11 @@ in
     pkgs.micro
     pkgs.tree-sitter
     pkgs.emacs-lsp-booster
+    pkgs.pyright
+    pkgs.black
+    pkgs.shfmt
+    pkgs.shellcheck
+    (pkgs.writeShellScriptBin "gls" ''exec ${pkgs.coreutils-full}/bin/ls "$@"'')
 
     # Git
     pkgs.github-cli
@@ -229,8 +228,7 @@ in
     pkgs.witr
     pkgs.lnav
 
-    # Task running, benchmarking and code stats. overmind and podman-compose
-    # come from jazacash's dev shell.
+    # Task running, benchmarking and code stats.
     pkgs.just
     pkgs.hyperfine
     pkgs.tokei
@@ -252,8 +250,7 @@ in
     pkgs.clj-kondo
     pkgs.cljfmt
 
-    # Scala tooling (the JDK is the corretto cask). Build tools are per
-    # project: jazakiosk uses its Gradle wrapper with the JDK from its dev shell.
+    # Scala tooling (the JDK is the corretto cask)
     pkgs.metals
     pkgs.scalafmt
     pkgs.ammonite
@@ -273,8 +270,7 @@ in
     pkgs.portaudio
     pkgs.gnutls
 
-    # Embedded and IoT (serial console, MQTT client). PlatformIO and esptool
-    # come from jazaterminal's dev shell.
+    # Embedded and IoT (serial console, MQTT client)
     pkgs.tio
     pkgs.mqttx-cli
 
@@ -289,8 +285,7 @@ in
     pkgs.podman
     pkgs.podman-tui
 
-    # Cloud, secrets and backup (restic is driven by kite-backup, see
-    # scripts/backup.sh)
+    # Cloud, secrets and backup (restic is driven by kite-backup, see scripts/backup.sh)
     pkgs.awscli
     pkgs.sops
     pkgs.pass
@@ -341,8 +336,7 @@ in
   services = {
     skhd = {
       enable = true;
-      # Installed as /etc/skhdrc, which is what the service reads: edits to
-      # ../skhd/skhdrc take effect after a rebuild.
+      # Installed as /etc/skhdrc, which is what the service reads: edits to ../skhd/skhdrc take effect after a rebuild.
       skhdConfig = builtins.readFile ../skhd/skhdrc;
     };
   };
@@ -354,11 +348,10 @@ in
   # We use Nix to generate the mcron configuration file
   environment.etc."mcron.d/jobs.guile".text = ''
     ;; Run mail sync every 5 minutes
-    (job '(next-minute (range 0 60 5)) "${sync-mail-job}")
+    (job '(next-minute (range 0 60 5)) "${sync-mail}/bin/sync-mail")
   '';
 
   # Daily backup to otter at 18:00, so the snapshot holds that day's mail.
-  # launchd runs a missed slot when the Mac next wakes.
   launchd.user.agents.backup = {
     serviceConfig = {
       StartCalendarInterval = [
@@ -381,7 +374,6 @@ in
       StandardErrorPath = log-dir + "/mcron.err.log";
       StandardOutPath = log-dir + "/mcron.out.log";
     };
-    # Point mcron to the directory we created in /etc
     command = "${pkgs.mcron}/bin/mcron /etc/mcron.d/jobs.guile";
   };
 

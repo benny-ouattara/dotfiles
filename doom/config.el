@@ -60,14 +60,6 @@
   (global-hide-mode-line-mode 1))
 
 (pcase (system-name)
-  ("onyx" (setq
-           doom-font (font-spec :family "Iosevka" :size 19 :weight 'normal)
-           doom-big-font (font-spec :family "Iosevka" :size 27)
-           doom-theme 'modus-operandi))
-  ("oryx" (setq
-           doom-font (font-spec :family "Iosevka" :size 17 :weight 'normal)
-           doom-big-font (font-spec :family "Iosevka" :size 25)
-           doom-theme 'modus-operandi))
   ("kite" (setq
            doom-font (font-spec :family "Iosevka" :size 17 :weight 'normal)
            doom-big-font (font-spec :family "Iosevka" :size 25)
@@ -104,7 +96,6 @@
  org-auto-align-tags nil
  sync-dir "~/Sync/"
  org-directory (concat sync-dir "org")
- org-agenda-files (ignore-errors (directory-files org-directory t "\\.org$" t))
  org-hide-emphasis-markers t
  org-tags-column -80
  org-refile-targets '(("projects.org" :maxlevel . 3)
@@ -114,6 +105,8 @@
  +org-capture-todo-file "tasks.org")
 
 (after! org
+  (setq org-agenda-files (ignore-errors (directory-files org-directory t "\\.org$" t)))
+
   (setq org-capture-templates
         (append org-capture-templates
                 '(("e" "Email task" entry
@@ -143,7 +136,6 @@
 ))))
 
 (defun beno-capture-person-node ()
-  "Navigate to a person's 1-1 Meeting Notes heading for capture."
   (let* ((node (org-roam-node-read nil
                 (lambda (node)
                   (member "people" (org-roam-node-tags node)))))
@@ -196,7 +188,7 @@
   (setq beno-popup-rules-large-p 'reset)
   (beno-apply-popup-rules)
 
-  (setq +notmuch-sync-backend 'mbsync
+  (setq +notmuch-sync-backend "sync-mail"
         notmuch-show-log nil
         notmuch-hello-sections '(notmuch-hello-insert-saved-searches
                                  notmuch-hello-insert-alltags)
@@ -213,7 +205,9 @@
                              "Jaza Fraud <fraud@jaza.cash>"
                              "Jaza HR <hr@jaza.cash>"
                              "Jaza Sales <sales@jaza.cash>"
-                             "Jaza System <system@jaza.cash>"))
+                             "Jaza System <system@jaza.cash>"
+                             "Ben A. <ben@jazagroup.com>"
+                             "Jaza Group System <system@jazagroup.com>"))
 
   (setq sendmail-program (executable-find "msmtp")
         message-sendmail-f-is-evil t
@@ -522,39 +516,6 @@ With prefix ARG, reset the eshell buffer."
                 (left-fringe . 0)
                 (right-fringe . 0))))
 
-(use-package! nano-theme
-  :defer t
-  :config
-  (custom-set-faces
-   ;; Flyspell
-   `(flyspell-incorrect ((t (:underline (:color ,nano-light-salient :style line)))))
-   `(flyspell-duplicate ((t (:underline (:color ,nano-light-salient :style line)))))
-   ;; Git gutter
-   `(git-gutter:modified ((t (:foreground ,nano-light-salient))))
-   `(git-gutter-fr:added ((t (:foreground ,nano-light-popout))))
-   `(git-gutter-fr:modified ((t (:foreground ,nano-light-salient))))
-   ;; LSP UI
-   `(lsp-ui-doc-url:added ((t (:background ,nano-light-highlight))))
-   `(lsp-ui-doc-background:modified ((t (:background ,nano-light-highlight))))
-   ;; Vterm
-   `(vterm-color-red ((t (:foreground ,nano-light-critical))))
-   `(vterm-color-blue ((t (:foreground ,nano-light-salient))))
-   `(vterm-color-green ((t (:foreground ,nano-light-popout))))
-   `(vterm-color-yellow ((t (:foreground ,nano-light-popout))))
-   `(vterm-color-magenta ((t (:foreground ,nano-light-salient))))
-   ;; Misc UI
-   `(scroll-bar ((t (:background ,nano-light-background))))
-   `(child-frame-border ((t (:foreground ,nano-light-faded))))
-   ;; Avy
-   `(avy-lead-face-1 ((t (:foreground ,nano-light-subtle))))
-   `(avy-lead-face ((t (:foreground ,nano-light-popout :weight bold))))
-   `(avy-lead-face-0 ((t (:foreground ,nano-light-salient :weight bold))))))
-
-(after! nano-theme
-  (defun nano-dark ()
-    (interactive)
-    (message "nano-dark is disabled")))
-
 (defun beno-enable-theme-h (theme)
   "Make window dividers match the background color."
   (let ((bg (face-background 'default)))
@@ -603,21 +564,17 @@ With prefix ARG, reset the eshell buffer."
         (alist-get ?\; avy-dispatch-alist) 'avy-action-embark))
 
 (auto-save-visited-mode 1)
-(setq auto-save-visited-interval 1)
+(setq auto-save-visited-interval 5)
 
 (custom-set-faces!
   '(wgrep-face :inherit diff-added))
 
 (setq
  secrets-dir (concat sync-dir "secrets/")
- onyx-secrets (concat secrets-dir "onyx/authinfo.gpg")
- oryx-secrets (concat secrets-dir "oryx/authinfo.gpg")
  otter-secrets (concat secrets-dir "otter/authinfo.gpg")
  kite-secrets (concat secrets-dir "kite/authinfo.gpg"))
 
 (pcase (system-name)
-  ("onyx" (pushnew! auth-sources onyx-secrets))
-  ("oryx" (pushnew! auth-sources oryx-secrets))
   ("otter" (pushnew! auth-sources otter-secrets))
   ("kite" (pushnew! auth-sources kite-secrets)))
 
@@ -629,28 +586,16 @@ With prefix ARG, reset the eshell buffer."
   (beno-read-db-password database))
 
 (setq local-wallet (pcase (system-name)
-                     ("onyx" onyx-secrets)
-                     ("oryx" oryx-secrets)
                      ("otter" otter-secrets)
                      ("kite" kite-secrets)))
 
 (after! sql
   (setq
-   setcheckerpwd (beno-read-db-password "setchecker_runs")
    localpwd (beno-read-db-password "localdb")
    jazapwd (beno-read-db-password "jazadb")
    sql-password-search-wallet-function #'beno-sql-authenticator
    sql-password-wallet local-wallet
-   sql-connection-alist `(("setchecker-cloudsql-connection"
-                           (sql-product 'postgres)
-                           (sql-user "postgres")
-                           ;; password reading is done through pgpass since psql cli does't support password passing
-                           ;; this line just makes sure that sql.el doesn't ask us for a dummy password
-                           (sql-password ,setcheckerpwd)
-                           (sql-database "setchecker_runs")
-                           (sql-server "localhost")
-                           (sql-port 5432))
-                          ("local-postgres-connection"
+   sql-connection-alist `(("local-postgres-connection"
                            (sql-product 'postgres)
                            (sql-user "localdb")
                            (sql-password ,localpwd)
@@ -668,8 +613,7 @@ With prefix ARG, reset the eshell buffer."
 
 (setq
  projectile-project-search-path '(("~/Code/" . 1)
-                                  ("~/common-lisp" . 1)
-                                  ("~/Code/archives/Code" . 1)))
+                                  ("~/common-lisp" . 1)))
 
 (defvar beno-popup-rules-large-p nil
   "Track current display size to avoid redundant reapplication.")
@@ -819,7 +763,6 @@ With prefix ARG, reset the eshell buffer."
          :desc "Prep"       "p" (cmd! (bb! "bb prep")))))
 
 (after! cider
-  ;; (add-hook 'before-save-hook 'cider-format-buffer t t)
   (defun beno-portal-open ()
     (interactive)
     (cider-nrepl-sync-request:eval
@@ -895,7 +838,7 @@ With prefix ARG, reset the eshell buffer."
 
 (defun beno-sync-notmuch ()
   (interactive)
-  (async-shell-command "mbsync --all && notmuch new && afew --tag --new"))
+  (async-shell-command "sync-mail"))
 
 (defun beno-kite-up ()
   (interactive)

@@ -46,9 +46,8 @@
        syntax                        ; tasing you for every semicolon you forget
 
        :tools
-       (debugger +lsp)               ; stepping through code, to help you add bugs
+       debugger                      ; stepping through code, to help you add bugs
        direnv
-       docker
        (eval +overlay)               ; run code, run (also, repls)
        lookup                        ; ...or in Dash docsets locally
        (lsp +eglot +booster)
@@ -57,7 +56,6 @@
        make                          ; run make tasks from Emacs
        (pass +auth)                  ; password manager for nerds
        pdf                           ; pdf enhancements
-       tmux                          ; an API for interacting with tmux
        tree-sitter                   ; syntax and parsing, sitting in a tree...
 
        :os
@@ -65,8 +63,7 @@
        (tty +osc)                    ; improve the terminal Emacs experience
 
        :lang
-       clojure                       ; java with a lisp
-       common-lisp                   ; if you've seen one lisp, you've seen them all
+       (clojure +lsp)                ; java with a lisp
        data                          ; config/data formats
        emacs-lisp                    ; drown in parentheses
        json                          ; At least it ain't XML
