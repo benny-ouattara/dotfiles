@@ -24,11 +24,11 @@ let
     exec ${pkgs.uv}/bin/uvx --from "marimo[sql]==0.25.2" --with ruff marimo "$@"
   '';
   opencode = pkgs.writeShellScriptBin "opencode" ''
-    if [ -z "''${DEEPINFRA_API_KEY:-}" ]; then
-      if key=$(${pkgs.pass}/bin/pass show api/deepinfra 2>/dev/null); then
-        export DEEPINFRA_API_KEY="''${key%%$'\n'*}"
+    if [ -z "''${OPENROUTER_API_KEY:-}" ]; then
+      if key=$(${pkgs.pass}/bin/pass show api/openrouter 2>/dev/null); then
+        export OPENROUTER_API_KEY="''${key%%$'\n'*}"
       else
-        echo "opencode: no pass entry api/deepinfra (pass insert api/deepinfra)" >&2
+        echo "opencode: no pass entry api/openrouter (pass insert api/openrouter)" >&2
       fi
     fi
     exec ${pkgs.opencode}/bin/opencode "$@"

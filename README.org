@@ -162,7 +162,7 @@ Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
 *** AI
 =aichat= talks to the Ollama server on otter; nothing runs on kite. =ask= is =qwen3.5= with reasoning off (about a second per short answer), =think= is =deepseek-r1= and prints its reasoning, =code= is =qwen2.5-coder=. otter loads models with a 4096-token context, so aichat refuses longer input instead of letting the server drop the start of it. The local =ollama= command is a client for otter too (=OLLAMA_HOST=).
 
-=opencode= is the coding agent, using DeepInfra models (=opencode/=). Tab switches between the built-in =plan= (read-only, DeepSeek) and =build= (implements, Kimi); =review= challenges a plan and =language= answers general questions. Standing instructions, including the plan format, are in =opencode/AGENTS.md=. The API key comes from the =pass= entry =api/deepinfra= at launch.
+=opencode= is the coding agent, using models through OpenRouter (=opencode/=). Tab switches between the built-in =plan= (read-only, DeepSeek) and =build= (implements, Kimi); =review= challenges a plan and =language= answers general questions. Standing instructions, including the plan format, are in =opencode/AGENTS.md=. The API key comes from the =pass= entry =api/openrouter= at launch.
 
 ** Zellij
 Terminal multiplexer. Catppuccin Mocha, compact layout, vim keybindings.
