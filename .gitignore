@@ -54,3 +54,5 @@ guix/gpg/
 guix/backups/*
 guix/backup/*
 guix/*.log
+# written by `up graph` and `up blast-radius`
+guix/*.pdf
