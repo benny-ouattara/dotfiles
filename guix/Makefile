@@ -127,7 +127,7 @@ shell: ## Enter a shell with all tools needed for this Makefile
 offload-check: ## Verify connectivity to remote build machines
 	guix offload test
 
-gc-links: ## Remove temporary failed build links and unreachable roots
+gc-links: ## List the store items that the next garbage collection would delete
 	guix gc --list-dead
 
 news: ## Display channel news brought in by the last 'pull'

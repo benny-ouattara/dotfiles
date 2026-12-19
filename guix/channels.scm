@@ -9,11 +9,17 @@
          "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
          (openpgp-fingerprint
           "2A39 3FFF 68F4 EF7A 3D29  12AF 6F51 20A0 22FB B2D5"))))
-      ;; SSH needs the jazacash key in an agent (scripts/with-jazacash-key)
+      ;; SSH needs the jazacash key in an agent (scripts/with-jazacash-key).
+      ;; Pinned like the others so that the same files build the same system;
+      ;; to move it, replace the commit with the output of
+      ;;   git ls-remote git@github.com:jazafund/jazacash.git develop
+      ;; The channel has no introduction, so its commits are not verified.
       (channel
        (name 'jazacash)
        (url "ssh://git@github.com/jazafund/jazacash.git")
-       (branch "develop"))
+       (branch "develop")
+       (commit
+        "058aabda9167c8cd405f257c586dc316ada60149"))
       (channel
        (name 'pantherx)
        (url "https://codeberg.org/gofranz/panther.git")

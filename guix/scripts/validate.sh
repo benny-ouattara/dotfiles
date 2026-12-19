@@ -2,7 +2,7 @@
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
-echo "🔍 Validating Otter-Ops Fleet..."
+echo "🔍 Validating dotfiles..."
 
 # Validate GNU Guix (Scheme): read every form with Guix's reader, which
 # understands gexp syntax (#~, #$) that plain guile rejects

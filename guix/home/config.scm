@@ -151,7 +151,6 @@
                    `(("EDITOR" . "emacsclient -t") ("VISUAL" . "emacsclient -c") ("CM_LAUNCHER" . "rofi")
                      ("PATH" . ,(string-append (getenv "HOME") "/.emacs.d/bin:"
                                                (getenv "HOME") "/.local/bin:"
-                                               (getenv "HOME") "/.local/share/gem/ruby/3.4.0/bin:"
                                                (getenv "HOME") "/Code/dotfiles/guix/scripts:"
                                                (getenv "PATH")))))
    (service home-ollama-service-type)
@@ -159,10 +158,14 @@
    (service home-mcron-service-type
             (home-mcron-configuration
              (jobs
+              ;; The same script kite runs: one account failing does not
+              ;; stop the others or the notmuch and afew steps.
               (list #~(job '(next-minute (range 0 60 5))
-                           (string-append "mbsync -a"
-                                          " && notmuch new"
-                                          " && afew -n -t")
+                           (string-append
+                            "NOTMUCH_CONFIG=" (getenv "HOME")
+                            "/Code/dotfiles/notmuch/default/config "
+                            "bash " (getenv "HOME")
+                            "/Code/dotfiles/nix-darwin/scripts/sync-mail.sh")
                            "sync-mail")))))
    (service home-openssh-service-type
             (home-openssh-configuration
@@ -170,7 +173,9 @@
              (hosts
               (list (openssh-host
                      (name "*")
-                     (extra-content "  StrictHostKeyChecking no"))
+                     ;; Trust a host's key the first time, refuse it if
+                     ;; it later changes.
+                     (extra-content "  StrictHostKeyChecking accept-new"))
                     (openssh-host
                      (name "ops 100.114.170.29")
                      (host-name "100.114.170.29")

@@ -15,10 +15,14 @@
   (package ollama-package
            (default "/home/ben/.nix-profile/bin/ollama"))
   (env ollama-env
+       ;; Listens on every interface so that the containers and the tailnet
+       ;; can reach it; the firewall in system/config.scm keeps the LAN out.
+       ;; A model stays in memory for KEEP_ALIVE after its last use, and at
+       ;; most MAX_LOADED_MODELS at once: otter has 27 GB and no usable GPU.
        (default #~(list "HOME=/home/ben"
                         "OLLAMA_HOST=0.0.0.0"
-                        "OLLAMA_DEBUG=4"
-                        "OLLAMA_KEEP_ALIVE=6h"
+                        "OLLAMA_KEEP_ALIVE=1h"
+                        "OLLAMA_MAX_LOADED_MODELS=2"
                         "HSA_OVERRIDE_GFX_VERSION=11.0.2"
                         "OLLAMA_MODELS=/home/ben/.ollama/models")))
   (log ollama-log

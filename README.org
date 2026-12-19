@@ -7,7 +7,7 @@ Personal dotfiles. On macOS =~/.config= is a symlink to this repository, and the
 
 Hosts:
 - *kite* — macOS (x86_64-darwin), primary workstation. Everything below is about kite unless it says otherwise.
-- *otter* — Linux (Guix) home server, declared in =guix/=. It runs the Ollama models, receives kite's backups, and shares some of these files: =isyncrc=, =msmtp/config= and the two =git/*.gitconfig= files are linked into place there, so changes to them must work on both machines. The Linux desktop configs (=stumpwm/=, =polybar/=, =rofi/=, =picom/=, =dunst/=) are otter's.
+- *otter* — Linux (Guix) home server, declared in =guix/=. It runs the Ollama models, receives kite's backups, and shares some of these files: =isyncrc=, =msmtp/config=, the notmuch and afew configs, =nix-darwin/scripts/sync-mail.sh= and the two =git/*.gitconfig= files are used there too, so changes to them must work on both machines. Its firewall lets only the tailnet reach its services; the LAN gets ssh and Syncthing. The Linux desktop configs (=stumpwm/=, =polybar/=, =rofi/=, =picom/=, =dunst/=) are otter's.
 
 * Day-to-day
 Everything goes through =up=, a wrapper around =nix-darwin/Makefile=. =up help= lists every target.

@@ -21,7 +21,7 @@
           (group "openwebui")
           (home-directory "/home/openwebui")
           (shell (file-append shadow "/sbin/nologin"))
-          (supplementary-groups '("cgroup" "wheel" "netdev")))))
+          (supplementary-groups '("cgroup" "netdev")))))
 
 (define-record-type* <openwebui-configuration>
   openwebui-configuration
@@ -75,10 +75,10 @@
                  #:group #$group
                  #:log-file #$log
                  #:environment-variables (list "HOME=/home/openwebui")))
-       (stop #~(lambda _
-                 (format #t "Stopping openwebui container...\n")
-                 (system* #$(file-append runner "/bin/podman") "kill" #$name)
-                 #f))))))
+       ;; `podman run' stays in the foreground and forwards SIGTERM to the
+       ;; container, and --rm then removes it.  Calling `podman kill' here
+       ;; would run as root, which cannot see this user's rootless containers.
+       (stop #~(make-kill-destructor))))))
 
 (define-public openwebui-service-type
   (service-type

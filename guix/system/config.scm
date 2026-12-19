@@ -62,50 +62,9 @@
  databases
  linux)
 
-(define nonguix
-  (channel
-   (name 'nonguix)
-   (url "https://gitlab.com/nonguix/nonguix")
-   (branch "master")
-   (commit "a89286d75f8dcadeabcf807eb259203aff259a63")
-   (introduction
-    (make-channel-introduction
-     "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
-     (openpgp-fingerprint
-      "2A39 3FFF 68F4 EF7A 3D29  12AF 6F51 20A0 22FB B2D5")))))
-
-(define jazacash
-  (channel
-   (name 'jazacash)
-   (url "ssh://git@github.com/jazafund/jazacash.git")
-   (branch "develop")))
-
-(define panther
-  (channel
-   (name 'pantherx)
-   (url "https://codeberg.org/gofranz/panther.git")
-   (branch "master")
-   (commit "77ed154bd927c014f8f77d14ba493b41a082f1d8")
-   (introduction
-    (make-channel-introduction
-     "54b4056ac571611892c743b65f4c47dc298c49da"
-     (openpgp-fingerprint
-      "A36A D41E ECC7 A871 1003  5D24 524F EB1A 9D33 C9CB")))))
-
-(define guix
-  (channel
-   (name 'guix)
-   (url "https://git.guix.gnu.org/guix.git")
-   (branch "master")
-   (commit
-    "e1f2750b3d265dfb3958ea07c91630b0f9b362c2")
-   (introduction
-    (make-channel-introduction
-     "9edb3f66fd807b096b48283debdcddccfea34bad"
-     (openpgp-fingerprint
-      "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA")))))
-
-(define %channels (list nonguix guix panther jazacash))
+;; The channels are declared once, in channels.scm, which `guix pull -C' and
+;; `guix time-machine -C' also read (see the Makefile).
+(define %channels (load "../channels.scm"))
 (define %motd (plain-file "motd" "Hi Ben, welcome!\n\n"))
 (define %console-font (file-append font-tamzen "/share/kbd/consolefonts/Tamzen10x20.psf"))
 (define %sudoers (plain-file "sudoers" "\
@@ -115,8 +74,34 @@ root ALL=(ALL) ALL
 Defaults:ben timestamp_timeout=240
 ben ALL=(root) NOPASSWD: ALL\n"))
 
-;; (define %default-secrets `(("secrets.json" ,(local-file "/home/ben/Code/jazacash/aws/staging/secrets/staging.json"))))
-;; (define secrets-config (jazacash-secrets-configuration (secret-files %default-secrets)))
+
+;; Only this machine and devices on the tailnet may reach the services here
+;; (Ollama, Open WebUI, OpenClaw and anything a container publishes): they
+;; listen on every interface, so the firewall is what keeps the LAN out.
+;; ssh and Syncthing stay reachable from the LAN.
+(define (firewall-rules icmp)
+  (string-append "*filter
+:INPUT DROP [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -i tailscale0 -j ACCEPT
+-A INPUT -p " icmp " -j ACCEPT
+# ssh
+-A INPUT -p tcp --dport 22 -j ACCEPT
+# Tailscale direct connections
+-A INPUT -p udp --dport 41641 -j ACCEPT
+# DHCP replies
+-A INPUT -p udp --sport 67 --dport 68 -j ACCEPT
+# Syncthing: sync and local discovery
+-A INPUT -p tcp --dport 22000 -j ACCEPT
+-A INPUT -p udp --dport 22000 -j ACCEPT
+-A INPUT -p udp --dport 21027 -j ACCEPT
+# mDNS (otter.local)
+-A INPUT -p udp --dport 5353 -j ACCEPT
+COMMIT
+"))
 
 (define %modified-desktop-services
   (modify-services %desktop-services
@@ -198,8 +183,6 @@ ben ALL=(root) NOPASSWD: ALL\n"))
 	        %base-packages))
  (services
   (cons* 
-   ;; (service jazacash-secrets-service-type secrets-config)
-   ;; (service jazacash-ci-service-type)
    (service nix-service-type
             (nix-configuration
              (sandbox #f)
@@ -212,10 +195,13 @@ ben ALL=(root) NOPASSWD: ALL\n"))
                 "keep-derivations = true\n"))))
    (simple-service 'profiles-files etc-profile-d-service-type
                    (list
-                    (plain-file "mock.sh" "MOCK=1")
                     (file-append nix "/etc/profile.d/nix-daemon.sh")
                     (file-append nix "/etc/profile.d/nix.sh")))
-   (service iptables-service-type)        ; required for podman-service
+   ;; Also required by rootless-podman-service-type
+   (service iptables-service-type
+            (iptables-configuration
+             (ipv4-rules (plain-file "iptables.rules" (firewall-rules "icmp")))
+             (ipv6-rules (plain-file "ip6tables.rules" (firewall-rules "ipv6-icmp")))))
    (service openwebui-service-type)
    (service openclaw-service-type)
    (service rootless-podman-service-type

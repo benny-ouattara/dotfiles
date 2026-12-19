@@ -1,5 +1,7 @@
-# Mail sync: mbsync -> notmuch -> afew, run from mcron every 5 minutes.
-# PATH and MAIL_LOG_DIR are exported by the Nix wrapper in kite.nix.
+# Mail sync: mbsync -> notmuch -> afew, run from mcron every 5 minutes on both
+# machines. On kite the Nix wrapper in kite.nix exports PATH, NOTMUCH_CONFIG
+# and MAIL_LOG_DIR; on otter the mcron job in guix/home/config.scm runs this
+# file with bash and sets NOTMUCH_CONFIG, and shepherd rotates the log.
 
 lock_dir="$HOME/.cache/mail-sync.lock"
 # Kept outside ~/.mail so that notmuch does not index the dumps as mail.
@@ -102,7 +104,7 @@ fi
 
 # launchd holds these open in append mode, so truncate in place rather than
 # renaming: a rotated-away inode would keep receiving all future output.
-for logf in "$MAIL_LOG_DIR/mcron.err.log" "$MAIL_LOG_DIR/mcron.out.log"; do
+for logf in ${MAIL_LOG_DIR:+"$MAIL_LOG_DIR/mcron.err.log" "$MAIL_LOG_DIR/mcron.out.log"}; do
   if [ -f "$logf" ] && [ "$(stat -c%s "$logf")" -gt 10485760 ]; then
     tail -c 2097152 "$logf" > "$logf.tmp" && cat "$logf.tmp" > "$logf"
     rm -f "$logf.tmp"

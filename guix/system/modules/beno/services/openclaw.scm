@@ -20,7 +20,7 @@
           (group "openclaw")
           (home-directory "/home/openclaw")
           (shell (file-append shadow "/sbin/nologin"))
-          (supplementary-groups '("cgroup" "wheel" "netdev")))))
+          (supplementary-groups '("cgroup" "netdev")))))
 
 (define-record-type* <openclaw-configuration>
   openclaw-configuration
@@ -93,10 +93,10 @@
                  #:group #$group
                  #:log-file #$log
                  #:environment-variables #$env-vars))
-       (stop #~(lambda _
-                 (format #t "Stopping openclaw container...\n")
-                 (system* #$(file-append podman "/bin/podman") "kill" "openclaw")
-                 #f))))))
+       ;; `podman run' stays in the foreground and forwards SIGTERM to the
+       ;; container, and --rm then removes it.  Calling `podman kill' here
+       ;; would run as root, which cannot see this user's rootless containers.
+       (stop #~(make-kill-destructor))))))
 
 (define-public openclaw-service-type
   (service-type
