@@ -354,9 +354,24 @@ in
       skhdConfig = builtins.readFile ../skhd/skhdrc;
     };
   };
-  launchd.user.agents.skhd.serviceConfig = {
-    StandardErrorPath = log-dir + "/skhd.err.log";
-    StandardOutPath = log-dir + "/skhd.out.log";
+  launchd.user.agents.skhd = {
+    # The default PATH spells the per-user profile with $HOME and $USER,
+    # which launchd does not expand, so Home Manager's programs could not be
+    # found from a key binding.
+    path = pkgs.lib.mkForce [
+      "/etc/profiles/per-user/${config.system.primaryUser}/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+      "/usr/local/bin"
+      "/usr/bin"
+      "/bin"
+      "/usr/sbin"
+      "/sbin"
+    ];
+    serviceConfig = {
+      StandardErrorPath = log-dir + "/skhd.err.log";
+      StandardOutPath = log-dir + "/skhd.out.log";
+    };
   };
 
   # We use Nix to generate the mcron configuration file

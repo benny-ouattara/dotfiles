@@ -63,6 +63,7 @@ Managed via nix-darwin service. All keybindings below.
 | Key        | Action             |
 |------------+--------------------|
 | Cmd+Return | Kitty terminal     |
+| Cmd+Ctrl+Return | Ghostty terminal |
 | Cmd+b      | Brave Browser      |
 | Cmd+e      | Emacs (new frame)  |
 | Cmd+Ctrl+d | Emacs dired        |

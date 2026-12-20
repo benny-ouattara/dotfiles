@@ -2,6 +2,15 @@
 # --single-instance hands the window to the running kitty instead of
 # cold-starting a new process each time.
 cmd - return : open -n /Applications/kitty.app --args --single-instance -d ~
+# Ghostty: a new window in ~ on the running app (it has no --single-instance;
+# `open -n' would start a second copy), or start it. The first use asks to
+# let skhd control Ghostty.
+cmd + ctrl - return : if pgrep -xq ghostty; then \
+    osascript -e 'tell application "Ghostty"' \
+      -e 'set c to new surface configuration' \
+      -e 'set initial working directory of c to (POSIX path of (path to home folder))' \
+      -e 'new window with configuration c' -e 'activate' -e 'end tell' >/dev/null; \
+  else open -a Ghostty; fi
 cmd + ctrl - d :  emacsclient -a '' -c -e '(dired "~")'
 cmd + ctrl - i :  emacsclient -a '' -c -e '(elfeed)'
 cmd + ctrl - m :  emacsclient -a '' -c -e '(=notmuch)'
@@ -16,11 +25,12 @@ cmd - b : open -na "Brave Browser"
 cmd + ctrl - y : emacsclient -a '' -c -e '(find-file "~/Sync/org")'
 cmd + ctrl - c : ~/.emacs.d/bin/org-capture
 
-# focus window, wrapping around at either end
-cmd - j : yabai -m window --focus prev || yabai -m window --focus last
+# focus window, wrapping around at either end. The first attempt failing is
+# the normal way to wrap; keep it out of the log.
+cmd - j : yabai -m window --focus prev 2>/dev/null || yabai -m window --focus last
 cmd + ctrl - h : yabai -m window --ratio rel:-0.05
 cmd + ctrl - l : yabai -m window --ratio rel:0.05
-cmd - k : yabai -m window --focus next || yabai -m window --focus first
+cmd - k : yabai -m window --focus next 2>/dev/null || yabai -m window --focus first
 cmd + ctrl - 0x21 : yabai -m window --focus stack.prev # this is [
 cmd + ctrl - 0x1E : yabai -m window --focus stack.next # this is ]
 
@@ -30,8 +40,8 @@ cmd + ctrl - 0x2F : yabai -m display --focus next # this is .
 
 # swap instead of warp; falls back to the vertical neighbour when the
 # window has none on that side
-cmd + ctrl - j : yabai -m window --swap west || yabai -m window --swap north
-cmd + ctrl - k : yabai -m window --swap east || yabai -m window --swap south
+cmd + ctrl - j : yabai -m window --swap west 2>/dev/null || yabai -m window --swap north
+cmd + ctrl - k : yabai -m window --swap east 2>/dev/null || yabai -m window --swap south
 
 # balance size of windows
 cmd - 0 : yabai -m space --balance
