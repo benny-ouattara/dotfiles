@@ -1,11 +1,13 @@
-#-quicklisp
-(let ((quicklisp-init (merge-pathnames "quicklisp/setup.lisp"
-                                       (user-homedir-pathname))))
-  (when (probe-file quicklisp-init)
-    (load quicklisp-init)))
-
 (in-package :stumpwm)
 (setf *default-package* :stumpwm)
+
+(defun home-path (path)
+  "PATH, relative to the home directory, as an absolute namestring."
+  (namestring (merge-pathnames path (user-homedir-pathname))))
+
+(defun dotfile (path)
+  "PATH, relative to the dotfiles checkout, as an absolute namestring."
+  (home-path (concat "Code/dotfiles/" path)))
 
 ;; Move prefix key out of the way - all bindings are on Super directly
 (set-prefix-key (kbd "C-F20"))
@@ -25,8 +27,9 @@
  stumpwm::*float-window-title-height* 20
  ;; No "Current Frame" popup when switching frames; the border shows focus
  *suppress-frame-indicator* t
- ;; Level 10 traces every X event (the log reached hundreds of MB)
- *debug-level* 1)
+ ;; Any level above 0 logs every X event: level 1 wrote 7 MB in one session,
+ ;; nearly all of it PROPERTY-NOTIFY lines
+ *debug-level* 0)
 ;; Start a fresh debug log once the old one passes 10 MB
 (let ((log (data-dir-file "debug" "log")))
   (when (and (probe-file log)
@@ -36,17 +39,22 @@
 
 ;; Lisp systems from the Guix home profile (swm-gaps, clx-truetype, ...)
 (asdf:initialize-source-registry
- '(:source-registry
-   (:include "/home/ben/.guix-home/profile/etc/common-lisp/source-registry.conf.d/")
+ `(:source-registry
+   (:include ,(home-path ".guix-home/profile/etc/common-lisp/source-registry.conf.d/"))
    :inherit-configuration))
 
 ;; Set DBUS_SESSION_BUS_ADDRESS for nix apps (jeepney can't handle autolaunch:)
-;; Done before any process is started so they all inherit it.
-(let ((addr (string-trim '(#\Newline #\Space)
+;; Done before any process is started so they all inherit it. The socket is
+;; looked up through this user's own dbus-daemon processes, so another user's
+;; bus or the system bus is never picked.
+(let ((path (string-trim '(#\Newline #\Space)
                          (run-shell-command
-                          "ss -xlp 2>/dev/null | grep dbus-daemon | grep -oP '/tmp/dbus-\\S+' | head -1 | xargs -I{} echo 'unix:path={}'" t))))
-  (when (> (length addr) (length "unix:path="))
-    (sb-posix:setenv "DBUS_SESSION_BUS_ADDRESS" addr 1)))
+                          (concat "for pid in $(pgrep -u \"$(id -u)\" -x dbus-daemon); do "
+                                  "ss -xlp 2>/dev/null | grep \"pid=$pid,\" | grep -oP '/tmp/dbus-\\S+'; "
+                                  "done | head -1")
+                          t))))
+  (when (plusp (length path))
+    (sb-posix:setenv "DBUS_SESSION_BUS_ADDRESS" (concat "unix:path=" path) 1)))
 
 ;; Default theme colors; guix/scripts/theme-switch writes the current theme's
 ;; values to ~/.config/theme/current/stumpwm.lisp, loaded below
@@ -73,9 +81,8 @@
 
 ;; Regenerate the theme files (outside git) so polybar, rofi, kitty and dunst
 ;; find them, then take StumpWM's colors from the current theme
-(run-shell-command "/home/ben/Code/dotfiles/guix/scripts/theme-switch --refresh" t)
-(load (merge-pathnames ".config/theme/current/stumpwm.lisp" (user-homedir-pathname))
-      :if-does-not-exist nil)
+(run-shell-command (concat (dotfile "guix/scripts/theme-switch") " --refresh") t)
+(load (home-path ".config/theme/current/stumpwm.lisp") :if-does-not-exist nil)
 (apply-theme-colors)
 
 ;; define commands
@@ -100,35 +107,48 @@
         (send-fake-key win (kbd "M-w"))
         (run-shell-command "xclip -selection primary -o | xclip -selection clipboard -i"))))
 
-(defcommand unified-cut () ()
-  "Cut: send C-w to Emacs, copy PRIMARY to CLIPBOARD for everything else."
-  (let ((win (current-window)))
-    (if (emacs-window-p win)
-        (send-fake-key win (kbd "C-w"))
-        (run-shell-command "xclip -selection primary -o | xclip -selection clipboard -i"))))
+(defun terminal-window-p (win)
+  "True when WIN is a terminal, where Ctrl+x and Ctrl+v are not cut and paste."
+  (and win (member (window-class win) '("kitty" "XTerm") :test #'string-equal)))
 
 (defun super-held-p ()
   "True while a Super key is physically down."
   (let ((mask (nth-value 4 (xlib:query-pointer (screen-root (current-screen))))))
     (intersection (modifiers-super *modifiers*) (xlib:make-state-keys mask))))
 
-(defun type-clipboard (&optional (tries 50))
-  "Type CLIPBOARD once Super is released, polling every 20ms for about a second.
-Typing while Super is held would fire s- bindings, and xdotool's
---clearmodifiers re-presses Super afterwards, leaving it stuck (Enter
-then runs s-RET). Command substitution drops trailing newlines."
+(defun xdotool-when-super-released (arguments &optional (tries 50))
+  "Run `xdotool ARGUMENTS' once Super is released, polling every 20ms for about
+a second. Keys sent while Super is held would fire s- bindings, and xdotool's
+--clearmodifiers re-presses Super afterwards, leaving it stuck (Enter then
+runs s-RET)."
   (cond ((not (super-held-p))
-         (run-shell-command "xdotool type -- \"$(xclip -selection clipboard -o)\""))
+         (run-shell-command (concat "xdotool " arguments)))
         ((plusp tries)
-         (run-with-timer 0.02 nil #'type-clipboard (1- tries)))
-        (t (message "Paste skipped: Super still held"))))
+         (run-with-timer 0.02 nil #'xdotool-when-super-released arguments (1- tries)))
+        (t (message "Skipped: Super still held"))))
+
+(defcommand unified-cut () ()
+  "Cut: C-w in Emacs, Ctrl+x elsewhere. A terminal has no cut, so there the
+selection is only copied."
+  (let ((win (current-window)))
+    (cond ((emacs-window-p win) (send-fake-key win (kbd "C-w")))
+          ((terminal-window-p win)
+           (run-shell-command "xclip -selection primary -o | xclip -selection clipboard -i"))
+          (t (xdotool-when-super-released "key ctrl+x")))))
 
 (defcommand unified-paste () ()
-  "Paste: send C-y to Emacs, type CLIPBOARD contents for everything else."
+  "Paste with the application's own paste key: C-y in Emacs, Ctrl+Shift+v in
+kitty, Ctrl+v elsewhere. The clipboard used to be typed out with `xdotool
+type', which ran every line of a multi-line paste in a shell and could not
+paste images. xterm has no paste key, so it still gets the text typed."
   (let ((win (current-window)))
-    (if (emacs-window-p win)
-        (send-fake-key win (kbd "C-y"))
-        (type-clipboard))))
+    (cond ((emacs-window-p win) (send-fake-key win (kbd "C-y")))
+          ((and win (string-equal (window-class win) "kitty"))
+           (xdotool-when-super-released "key ctrl+shift+v"))
+          ((terminal-window-p win)
+           ;; Command substitution drops trailing newlines
+           (xdotool-when-super-released "type -- \"$(xclip -selection clipboard -o)\""))
+          (t (xdotool-when-super-released "key ctrl+v")))))
 
 (defcommand clipboard-history () ()
   "Show clipboard history via clipmenu with rofi."
@@ -136,7 +156,7 @@ then runs s-RET). Command substitution drops trailing newlines."
 
 (defcommand cycle-wallpaper () ()
   "Next wallpaper for the current theme."
-  (run-shell-command "/home/ben/Code/dotfiles/guix/scripts/wallpaper next"))
+  (run-shell-command (concat (dotfile "guix/scripts/wallpaper") " next")))
 
 (defcommand toggle-float () ()
   "Toggle the current window between floating and tiled."
@@ -203,11 +223,11 @@ then runs s-RET). Command substitution drops trailing newlines."
 
 (defcommand screenrecord-region () ()
   "Record a screen region with guix/scripts/record; press again to stop."
-  (run-shell-command "/home/ben/Code/dotfiles/guix/scripts/record region"))
+  (run-shell-command (concat (dotfile "guix/scripts/record") " region")))
 
 (defcommand screenrecord-screen () ()
   "Record the screen with desktop audio; press again to stop."
-  (run-shell-command "/home/ben/Code/dotfiles/guix/scripts/record screen desktop"))
+  (run-shell-command (concat (dotfile "guix/scripts/record") " screen desktop")))
 
 (defcommand screenshot-region () ()
   "Screenshot a selected region, save it and copy it to the clipboard."
@@ -226,7 +246,7 @@ first docstring line for commands without arguments, else the command itself."
 
 (defcommand show-keybindings () ()
   "Show the key bindings, generated from *top-map*."
-  (let ((file (merge-pathnames ".cache/stumpwm/keys.txt" (user-homedir-pathname))))
+  (let ((file (pathname (home-path ".cache/stumpwm/keys.txt"))))
     (ensure-directories-exist file)
     (with-open-file (out file :direction :output :if-exists :supersede)
       (dolist (binding (kmap-bindings *top-map*))
@@ -256,17 +276,20 @@ head and StumpWM never maps the new bar."
    (concat "polybar-msg cmd quit 2>/dev/null; "
            "while pgrep -x polybar >/dev/null; do sleep 0.1; done; "
            "stumpish eval '(forget-dock-mode-lines)' >/dev/null; "
-           "polybar --config=/home/ben/Code/dotfiles/polybar/tokyo/config.ini main &"))
+           "polybar --config=" (dotfile "polybar/tokyo/config.ini") " main &"))
   (run-with-timer 2 nil 'polybar-update-groups))
 
 (defun rofi (mode)
   "Show rofi MODE on the current head. rofi numbers monitors from 0 while
-head-number starts at 1, so pass the head's position instead."
-  (run-shell-command
-   (format nil "rofi -show ~a -m ~d -theme ~~/.config/rofi/launcher.rasi 2>>~a"
-           mode
-           (or (position (current-head) (screen-heads (current-screen))) 0)
-           (namestring (merge-pathnames ".cache/stumpwm/rofi.log" (user-homedir-pathname))))))
+head-number starts at 1, so pass the head's position instead. Everything
+launched from rofi writes its errors to the log, so start it over at 1 MB."
+  (let ((log (home-path ".cache/stumpwm/rofi.log")))
+    (run-shell-command
+     (format nil "[ \"$(stat -c%s ~a 2>/dev/null || echo 0)\" -gt 1048576 ] && : > ~:*~a; rofi -show ~a -m ~d -theme ~~/.config/rofi/launcher.rasi 2>>~a"
+             log
+             mode
+             (or (position (current-head) (screen-heads (current-screen))) 0)
+             log))))
 
 (defcommand launch-rofi () ()
   "Launch an application with rofi."
@@ -279,7 +302,7 @@ head-number starts at 1, so pass the head's position instead."
 (defcommand menu (&optional section) (:rest)
   "Open the system menu (guix/scripts/menu), or one SECTION of it."
   (run-shell-command
-   (format nil "/home/ben/Code/dotfiles/guix/scripts/menu ~@[~a~]" section)))
+   (format nil "~a ~@[~a~]" (dotfile "guix/scripts/menu") section)))
 
 (defun guix-run (cmd)
   (gselect "sys")
@@ -314,8 +337,18 @@ head-number starts at 1, so pass the head's position instead."
   (let ((file (cdr (assoc name *config-files* :test #'string-equal))))
     (if file
         (run-shell-command
-         (format nil "exec kitty --directory=/home/ben/Code/dotfiles emacsclient -t ~a" file))
+         (format nil "exec kitty --directory=~a emacsclient -t ~a" (dotfile "") file))
         (message "No config named ~a" name))))
+
+(defcommand confirm-quit () ()
+  "Quit StumpWM, ending the session, after asking."
+  (when (y-or-n-p "Quit StumpWM and end the session? ")
+    (run-commands "quit")))
+
+(defcommand confirm-restart () ()
+  "Restart StumpWM and reload this file, after asking."
+  (when (y-or-n-p "Restart StumpWM? ")
+    (run-commands "restart-hard")))
 
 ;; enable which-key-mode
 (which-key-mode)
@@ -330,7 +363,7 @@ head-number starts at 1, so pass the head's position instead."
 ;; define keybindings
 
 ;; Apps
-(define-key *top-map* (kbd "s-RET") "exec kitty --directory=/home/ben/Code/dotfiles/guix")
+(define-key *top-map* (kbd "s-RET") (concat "exec kitty --directory=" (dotfile "guix")))
 (define-key *top-map* (kbd "s-o") "edit-config home")
 (define-key *top-map* (kbd "s-O") "edit-config system")
 (define-key *top-map* (kbd "s-g") "guix-system")
@@ -340,7 +373,8 @@ head-number starts at 1, so pass the head's position instead."
 (define-key *top-map* (kbd "s-D") "exec discord")
 (define-key *top-map* (kbd "s-y") "exec kitty yazi")
 (define-key *top-map* (kbd "s-F") "exec kitty yazi")
-(define-key *top-map* (kbd "s-e") "emacs")
+;; A new frame on the Emacs daemon, started if it is not running (as on kite)
+(define-key *top-map* (kbd "s-e") "exec emacsclient -c -a ''")
 (define-key *top-map* (kbd "s-SPC") "launch-rofi")
 
 ;; Omarchy-style clipboard
@@ -352,7 +386,7 @@ head-number starts at 1, so pass the head's position instead."
 (define-key *top-map* (kbd "s-a") "audio-switch")
 (define-key *top-map* (kbd "s-b") "cycle-wallpaper")
 (define-key *top-map* (kbd "s-d") "rofi-window")
-(define-key *top-map* (kbd "s-L") "exec /home/ben/Code/dotfiles/guix/scripts/lock")
+(define-key *top-map* (kbd "s-L") (concat "exec " (dotfile "guix/scripts/lock")))
 (define-key *top-map* (kbd "s-p") "screenshot-screen")
 (define-key *top-map* (kbd "s-P") "screenshot-region")
 (define-key *top-map* (kbd "Print") "screenshot-region")
@@ -394,9 +428,10 @@ head-number starts at 1, so pass the head's position instead."
 (define-key *top-map* (kbd "s-plus") "resize 0 50")
 (define-key *top-map* (kbd "C-s-r") "iresize")
 
-;; Windows and frames
-(define-key *top-map* (kbd "s-Q") "quit")
-(define-key *top-map* (kbd "s-R") "restart-hard")
+;; Windows and frames. Quit and restart sit one Shift away from close (s-q)
+;; and remove (s-r), so they ask first.
+(define-key *top-map* (kbd "s-Q") "confirm-quit")
+(define-key *top-map* (kbd "s-R") "confirm-restart")
 (define-key *top-map* (kbd "s-w") "delete")
 (define-key *top-map* (kbd "s-q") "delete")
 (define-key *top-map* (kbd "s-r") "remove")
@@ -442,7 +477,7 @@ head-number starts at 1, so pass the head's position instead."
 (define-key *top-map* (kbd "s-S-BackSpace") "toggle-gaps")
 (define-key *top-map* (kbd "s-S-SPC") "exec polybar-msg cmd toggle")
 (define-key *top-map* (kbd "C-s-SPC") "cycle-wallpaper")
-(define-key *top-map* (kbd "C-s-S-SPC") "exec /home/ben/Code/dotfiles/guix/scripts/theme-switch")
+(define-key *top-map* (kbd "C-s-S-SPC") (concat "exec " (dotfile "guix/scripts/theme-switch")))
 (define-key *top-map* (kbd "C-s-a") "exec pavucontrol")
 (define-key *top-map* (kbd "C-s-b") "exec blueman-manager")
 (define-key *top-map* (kbd "C-s-w") "exec kitty nmtui")
@@ -487,35 +522,46 @@ line contains X, so pgrep matched the shell itself and nothing ever started."
  "start-polybar"
  "gselect dev")
 (run-shell-command "setxkbmap -option '' -option caps:ctrl_modifier us && xset r rate 100 100 && { pgrep -x xcape >/dev/null || exec xcape -e 'Caps_Lock=Escape'; }")
-(run-shell-command "/home/ben/Code/dotfiles/guix/scripts/wallpaper restore")
-(spawn-once "-x picom" "picom --config /home/ben/Code/dotfiles/picom/picom.conf")
+(run-shell-command (concat (dotfile "guix/scripts/wallpaper") " restore"))
+(spawn-once "-x picom" (concat "picom --config " (dotfile "picom/picom.conf")))
 ;; Guix wraps these, so match the command line; [x] keeps pgrep from matching this shell
 (spawn-once "-f '[c]lipmenud'" "clipmenud")
 (run-shell-command "xsetroot -cursor_name left_ptr")
 (run-shell-command "mkdir -p ~/Screenshots")
 ;; theme-switch generates this from dunst/dunstrc with the theme's colors
-(spawn-once "-x dunst" "dunst -config /home/ben/.config/theme/current/dunstrc")
-(spawn-once "-f '[n]m-applet'" "nm-applet")
+(spawn-once "-x dunst" (concat "dunst -config " (home-path ".config/theme/current/dunstrc")))
+
+(defun ensure-nm-applet ()
+  "Start the network tray applet unless a live one is running. It has died
+mid-session before and stayed in the process table as a zombie, which pgrep
+still matches, so look at the process state as well. The check reads process
+names, not command lines: this shell's own command line contains the name.
+Runs in the background."
+  (run-shell-command
+   "ps -eo stat=,comm= | grep -v '^Z' | grep -q 'nm-applet' || exec nm-applet"))
+
+(ensure-nm-applet)
 ;; Lock after 30 idle minutes and before suspend; guix/scripts/idle sets the
 ;; X screensaver and DPMS timeouts that xss-lock reacts to
-(run-shell-command "/home/ben/Code/dotfiles/guix/scripts/idle on")
-(spawn-once "-f '[x]ss-lock'" "xss-lock -- /home/ben/Code/dotfiles/guix/scripts/lock --wait")
+(run-shell-command (concat (dotfile "guix/scripts/idle") " on"))
+(spawn-once "-f '[x]ss-lock'" (concat "xss-lock -- " (dotfile "guix/scripts/lock") " --wait"))
 
 ;; Browsers ask for idle inhibition over D-Bus, which nothing answers on this
 ;; desktop, so reset the X idle timer ourselves while something is playing
-(defun media-playing-p ()
-  "True while a PulseAudio stream plays or records (video, music, calls, record)."
-  (search "\"corked\":false"
-          (run-shell-command
-           "timeout 2 pactl -f json list sink-inputs; timeout 2 pactl -f json list source-outputs" t)))
-
 (defun keep-awake-if-busy ()
-  "Reset the X idle timer while the current window is fullscreen or media plays,
-so xss-lock doesn't lock (or DPMS blank) in the middle of a video."
+  "Reset the X idle timer while the current window is fullscreen or media plays
+(video, music, calls, recording), so xss-lock doesn't lock or DPMS blank in
+the middle of a video. The PulseAudio check runs in a background shell: run
+synchronously, a hung pactl froze the whole desktop for seconds at a time.
+Also restarts the network applet if it has died."
   (let ((window (current-window)))
-    (when (or (and window (window-fullscreen window))
-              (media-playing-p))
-      (run-shell-command "xset s reset"))))
+    (if (and window (window-fullscreen window))
+        (run-shell-command "xset s reset")
+        (run-shell-command
+         (concat "{ timeout 2 pactl -f json list sink-inputs; "
+                 "timeout 2 pactl -f json list source-outputs; } "
+                 "| grep -q '\"corked\":false' && xset s reset"))))
+  (ensure-nm-applet))
 
 (defvar *keep-awake-timer* nil)
 (when (timer-p *keep-awake-timer*)
@@ -572,12 +618,12 @@ _NET_CURRENT_DESKTOP); stumpish can't reach StumpWM from polybar."
 ;; TTF fonts
 (asdf:load-system :clx-truetype)
 (asdf:load-system :ttf-fonts)
-(setf xft:*font-dirs* '("/home/ben/.guix-home/profile/share/fonts/truetype/"
-                        "/home/ben/.guix-home/profile/share/fonts/opentype/"))
+(setf xft:*font-dirs* (list (home-path ".guix-home/profile/share/fonts/truetype/")
+                            (home-path ".guix-home/profile/share/fonts/opentype/")))
 ;; clx-truetype fixes its cache path at build time, which points into the
 ;; read-only store; cache-fonts would fail and abort the rest of this file.
 (setf xft:+font-cache-filename+
-      (merge-pathnames ".cache/stumpwm/font-cache.sexp" (user-homedir-pathname)))
+      (pathname (home-path ".cache/stumpwm/font-cache.sexp")))
 (xft:cache-fonts)
 (defun apply-theme-font ()
   "Use *theme-font* for StumpWM messages. xft only sees fonts in the Guix home
