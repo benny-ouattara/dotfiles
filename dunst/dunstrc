@@ -1,3 +1,7 @@
+# theme-switch copies this file to ~/.config/theme/current/dunstrc with the
+# theme's colors and font, and dunst reads that copy: after editing, run
+# `theme-switch --refresh && dunstctl reload ~/.config/theme/current/dunstrc`.
+
 [global]
     font = Iosevka Term 12
     origin = top-right
@@ -12,8 +16,17 @@
     corner_radius = 8
     icon_position = left
     max_icon_size = 48
+    # Without a theme dunst looks in /usr/share/icons, which Guix does not have
+    enable_recursive_icon_lookup = true
+    icon_theme = "Papirus-Dark, Adwaita"
     transparency = 0
     format = "<b>%s</b>\n%b"
+    # Bodies are plain text. With markup on, one containing "<" (a Guile error,
+    # a shell redirect) fails to parse and is shown raw, <b> tags included.
+    markup = no
+    # Picker for `dunstctl context` (actions and links of a notification);
+    # rofi finds the theme by name in ~/.config/rofi
+    dmenu = rofi -dmenu -i -p Notification -theme menu
 
 [urgency_low]
     background = "#1E1E2E"
@@ -32,3 +45,12 @@
     foreground = "#CDD6F4"
     frame_color = "#F38BA8"
     timeout = 0
+
+# Hold notifications while a window is fullscreen (a video, a call) and show
+# them on leaving it; critical ones still come through.
+[fullscreen_delay_everything]
+    fullscreen = delay
+
+[fullscreen_show_critical]
+    msg_urgency = critical
+    fullscreen = show

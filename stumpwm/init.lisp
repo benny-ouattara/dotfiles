@@ -211,7 +211,7 @@ paste images. xterm has no paste key, so it still gets the text typed."
   "Pause or resume dunst notifications."
   (run-shell-command "dunstctl set-paused toggle" t)
   ;; Refresh the do-not-disturb indicator on the bar
-  (run-shell-command "polybar-msg action dnd hook 0")
+  (run-shell-command "polybar-msg action dnd hook 0 >/dev/null 2>&1")
   (message "Notifications ~a"
            (if (search "true" (run-shell-command "dunstctl is-paused" t))
                "silenced"
@@ -595,7 +595,7 @@ _NET_CURRENT_DESKTOP); stumpish can't reach StumpWM from polybar."
 
 (defun polybar-update-groups ()
   (run-shell-command (concat "polybar-msg action workspaces send '"
-                             (polybar-groups) "'")))
+                             (polybar-groups) "' >/dev/null 2>&1")))
 
 ;; Named hook functions: reloading this file replaces them instead of adding copies
 (defun polybar-on-window (win)

@@ -38,9 +38,9 @@ configuration {
     active-foreground:           var(background);
     selected-normal-background:  var(selected);
     selected-normal-foreground:  var(background);
-    selected-urgent-background:  var(active);
+    selected-urgent-background:  var(urgent);
     selected-urgent-foreground:  var(background);
-    selected-active-background:  var(urgent);
+    selected-active-background:  var(active);
     selected-active-foreground:  var(background);
     alternate-normal-background: var(background);
     alternate-normal-foreground: var(foreground);
