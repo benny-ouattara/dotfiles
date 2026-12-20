@@ -4,6 +4,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     nixpkgs-legacy.url = "github:NixOS/nixpkgs/nixpkgs-25.11-darwin";
+    # Only for sbcl: its build has been broken on Intel Macs since 2025-09, so
+    # 26.05 refuses to evaluate it and 25.11 has no binary. 25.05 is the last
+    # release with a prebuilt one.
+    nixpkgs-sbcl.url = "github:NixOS/nixpkgs/nixpkgs-25.05-darwin";
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager/release-26.05";
@@ -17,6 +21,7 @@
       nix-darwin,
       nixpkgs,
       nixpkgs-legacy,
+      nixpkgs-sbcl,
       home-manager,
       homebrew,
       ...
@@ -57,7 +62,7 @@
             (import ./overlays/custom-scripts.nix { scriptsPath = ./scripts; })
             (final: prev: {
               babashka = legacy.babashka;
-              # sbcl = legacy.sbcl;
+              sbcl = (import nixpkgs-sbcl { inherit system; }).sbcl;
               clj-kondo = legacy.clj-kondo;
               cljfmt = legacy.cljfmt;
             })

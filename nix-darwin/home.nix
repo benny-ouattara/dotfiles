@@ -273,6 +273,7 @@
       otter-on = "ssh -M -S ~/.ssh/master-ben@otter:22 -fN otter";
       otter-off = "ssh -S ~/.ssh/master-ben@otter:22 -O exit otter";
       guile = "${pkgs.rlwrap}/bin/rlwrap guile";
+      sbcl = "${pkgs.rlwrap}/bin/rlwrap sbcl";
       info = "info --vi-keys";
       oc-on = "ssh -f oc-tunnel";
       oc-off = "pkill -f oc-tunnel";

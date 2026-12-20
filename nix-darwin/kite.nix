@@ -272,6 +272,7 @@ in
     marimo
     pkgs.nodejs
     pkgs.guile
+    pkgs.sbcl
 
     # Native build toolchain. Doom Emacs compiles vterm and pdf-tools against
     # these; no project needs them globally.
