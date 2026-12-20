@@ -126,8 +126,9 @@ keybinds clear-defaults=true {
         bind "Alt j" { MoveFocus "down"; }
         bind "Alt k" { MoveFocus "up"; }
         bind "Alt l" { MoveFocusOrTab "right"; }
-        // Cycle panes in the current tab. kitty sends these for
-        // cmd+shift+j/k (kitty.conf), mirroring cmd+j/k for windows.
+        // Cycle panes in the current tab. kitty and Ghostty send these for
+        // cmd+shift+j/k (kitty.conf, ghostty/config), mirroring cmd+j/k for
+        // windows.
         bind "Alt J" { FocusPreviousPane; }
         bind "Alt K" { FocusNextPane; }
         bind "Alt 1" { GoToTab 1; }
@@ -142,7 +143,9 @@ keybinds clear-defaults=true {
         bind "Alt z" { ToggleFocusFullscreen; }
         bind "Alt v" { ToggleFloatingPanes; }
         bind "Alt e" { TogglePaneEmbedOrFloating; }
-        bind "Alt +" { Resize "Increase"; }
+        // "Alt =" is the same key without Shift; with the kitty keyboard
+        // protocol (kitty, Ghostty) Shift+= does not arrive as "Alt +".
+        bind "Alt =" "Alt +" { Resize "Increase"; }
         bind "Alt -" { Resize "Decrease"; }
         bind "Alt [" { PreviousSwapLayout; }
         bind "Alt ]" { NextSwapLayout; }

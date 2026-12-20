@@ -41,6 +41,9 @@ alias pc="podman-compose"
 alias edit="emacsclient -t"
 alias vim="nvim"
 alias info="info --vi-keys"
+# Reuse one session instead of leaving a randomly named one running per
+# launch (same alias as on kite).
+alias zj="zellij attach -c main"
 alias claw-edit="emacs /home/openclaw/.openclaw"
 alias tail-ollama="lnav ~/.local/state/log/ollama.logs"
 alias tail-tailscale="TERM=xterm-256color sudo lnav /var/log/tailscaled.log"
