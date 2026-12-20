@@ -29,8 +29,13 @@
   openwebui-configuration?
   (runner openwebui-runner
           (default podman))
+  ;; Pinned by digest: a tag such as :latest names whatever was pulled the
+  ;; first time on this machine and something else on the next one.  To
+  ;; upgrade, pull the tag as the openwebui user (`podman pull ghcr.io/open-webui/open-webui:main'),
+  ;; take the new digest from `podman images --digests', put it here and run
+  ;; `up system-reconfigure', then `sudo herd restart openwebui'.
   (package openwebui-package
-           (default "ghcr.io/open-webui/open-webui:main"))
+           (default "ghcr.io/open-webui/open-webui@sha256:b80a96e14bb15ea79aec96fbdad4aeab6b3ee7b61520d83b5dbc8c4f47d433a9"))
   (group openwebui-group
          (default "openwebui"))
   (user openwebui-user

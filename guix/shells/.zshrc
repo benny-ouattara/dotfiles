@@ -52,13 +52,19 @@ oc-setup() {
     sudo -i -u openclaw /home/openclaw/run-openclaw-podman.sh launch setup
 }
 
+# The CLI runs from the image the gateway container is running, so the two are
+# always the same version (the image is pinned in the openclaw service).
+_oc_image() {
+    sudo -i -u openclaw podman container inspect openclaw --format '{{.ImageName}}'
+}
+
 openclaw() {
     sudo -i -u openclaw podman run -it --rm \
         --name openclaw-cli \
         --network container:openclaw \
         --userns keep-id \
         -v "/home/openclaw/.openclaw:/home/node/.openclaw:rw,z" \
-        "openclaw:local" \
+        "$(_oc_image)" \
         openclaw "$@"
 }
 
@@ -67,7 +73,7 @@ openclaw-onboard() {
         --name openclaw-cli \
         --userns keep-id \
         -v "/home/openclaw/.openclaw:/home/node/.openclaw:rw,z" \
-        "openclaw:local" \
+        "$(_oc_image)" \
     node dist/index.js onboard 
 }
 
@@ -77,7 +83,7 @@ oc-cli-shell() {
         --network container:openclaw \
         --userns keep-id \
         -v "/home/openclaw/.openclaw:/home/node/.openclaw:rw,z" \
-        "openclaw:local" \
+        "$(_oc_image)" \
         /bin/sh
 }
 

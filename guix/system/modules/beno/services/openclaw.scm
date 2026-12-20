@@ -28,8 +28,13 @@
   openclaw-configuration?
   (runner openclaw-runner
           (default podman))
+  ;; Pinned by digest: a tag such as :latest names whatever was pulled the
+  ;; first time on this machine and something else on the next one.  To
+  ;; upgrade, pull the tag as the openclaw user (`podman pull ghcr.io/openclaw/openclaw:latest'),
+  ;; take the new digest from `podman images --digests', put it here and run
+  ;; `up system-reconfigure', then `sudo herd restart openclaw'.
   (package openclaw-package
-           (default "ghcr.io/openclaw/openclaw:latest"))
+           (default "ghcr.io/openclaw/openclaw@sha256:7b1294f6aa2eb05b2070cc614743f79212313fc294e5de221ada8a2969ea52f6"))
   (name openclaw-name
         (default "openclaw"))
   (group openclaw-group

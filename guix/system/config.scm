@@ -1,17 +1,13 @@
 (define-module (config)
   #:use-module (gnu)
   #:use-module (nongnu packages linux)
-  #:use-module (gnu artwork)
   #:use-module (gnu packages linux)
-  #:use-module (gnu packages admin)
   #:use-module (gnu packages fonts)
   #:use-module (gnu packages lisp)
   #:use-module (gnu packages guile-xyz)
   #:use-module (gnu packages ssh)
-  #:use-module (gnu packages base)
   #:use-module (gnu packages window-management)
   #:use-module (gnu packages shells)
-  #:use-module (gnu packages docker)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages containers)
@@ -21,10 +17,8 @@
   #:use-module (gnu packages audio)
   #:use-module (gnu packages vim)
   #:use-module (gnu packages rocm)
-  #:use-module (gnu packages llvm)
   #:use-module (gnu packages display-managers)
   #:use-module (gnu packages package-management)
-  #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages networking)
   #:use-module (gnu system setuid)
   #:use-module (gnu system accounts)
@@ -35,9 +29,7 @@
   #:use-module (px packages networking)
   #:use-module (guix gexp)
   #:use-module (guix channels)
-  #:use-module (srfi srfi-1)
   #:use-module (guix packages)
-  #:use-module (guix build-system trivial)
   #:use-module (beno packages cli)
   #:use-module (beno services openclaw)
   #:use-module (beno services openwebui))
@@ -184,8 +176,8 @@ COMMIT
  (services
   (cons* 
    (service nix-service-type
+            ;; Builds run in Nix's sandbox (the default)
             (nix-configuration
-             (sandbox #f)
              (extra-config
               '("experimental-features = nix-command flakes\n"
                 "extra-platforms = i686-linux aarch64-linux\n"
