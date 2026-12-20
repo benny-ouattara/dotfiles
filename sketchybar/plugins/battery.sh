@@ -7,7 +7,7 @@ BATTERY_INFO="$(pmset -g batt)"
 PERCENTAGE=$(echo "$BATTERY_INFO" | grep -Eo "\d+%" | cut -d% -f1)
 CHARGING=$(echo "$BATTERY_INFO" | grep 'AC Power')
 
-if [ $PERCENTAGE = "" ]; then
+if [ -z "$PERCENTAGE" ]; then
   exit 0
 fi
 
@@ -25,9 +25,10 @@ case ${PERCENTAGE} in
   *) ICON=$BATTERY_0; COLOR=$RED
 esac
 
+# Keep the low-battery visibility decided above: a charging battery at 10%
+# is still worth seeing.
 if [[ $CHARGING != "" ]]; then
   ICON=$BATTERY_CHARGING
-  DRAWING=off
 fi
 
 sketchybar --set $NAME drawing=$DRAWING icon="$ICON" icon.color=$COLOR

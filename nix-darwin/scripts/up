@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+
+exec make -f "$HOME/Code/dotfiles/nix-darwin/Makefile" "$@"

@@ -1,80 +1,76 @@
 # emacs and terminal
-cmd + ctrl - return : open -n /Applications/wezTerm.app
-cmd + ctrl - d :  emacsclient -c -e '(dired "~")'
-cmd + ctrl - e :  emacsclient -c -e '(elfeed)'
-cmd + ctrl - m :  emacsclient -c -e '(mu4e)'
-cmd + ctrl - a : emacsclient -c -e '(org-agenda)'
+# --single-instance hands the window to the running kitty instead of
+# cold-starting a new process each time.
+cmd - return : open -n /Applications/kitty.app --args --single-instance -d ~
+cmd + ctrl - d :  emacsclient -a '' -c -e '(dired "~")'
+cmd + ctrl - i :  emacsclient -a '' -c -e '(elfeed)'
+cmd + ctrl - m :  emacsclient -a '' -c -e '(=notmuch)'
+cmd + ctrl - a : emacsclient -a '' -c -e '(org-agenda)'
 
 # use ranger in kitty for image support
-cmd + ctrl - v : open -n /Applications/kitty.app --args command ranger
+cmd + ctrl - v : open -n /Applications/kitty.app --args --single-instance -d ~ ranger
 
-cmd + ctrl - i : open -a /usr/local/bin/emacs
-cmd + ctrl - f : open -na "Google Chrome" --args --profile-directory=Default
-cmd + shift + ctrl - f : open -na "qutebrowser"
-cmd + ctrl - y : emacsclient -c -e '(find-file "~/Sync/org")'
+# new frame on the running Emacs (starts a daemon if there is none)
+cmd - e : emacsclient -a '' -c
+cmd - b : open -na "Brave Browser"
+cmd + ctrl - y : emacsclient -a '' -c -e '(find-file "~/Sync/org")'
 cmd + ctrl - c : ~/.emacs.d/bin/org-capture
 
-# focus window
-cmd + ctrl - j : yabai -m window --focus prev
-cmd + ctrl - h : yabai -m space --balance && yabai -m window --ratio rel:-0.2
-cmd + ctrl - l : yabai -m space --balance && yabai -m window --ratio rel:0.2
-cmd + ctrl - k : yabai -m window --focus next
+# focus window, wrapping around at either end
+cmd - j : yabai -m window --focus prev || yabai -m window --focus last
+cmd + ctrl - h : yabai -m window --ratio rel:-0.05
+cmd + ctrl - l : yabai -m window --ratio rel:0.05
+cmd - k : yabai -m window --focus next || yabai -m window --focus first
 cmd + ctrl - 0x21 : yabai -m window --focus stack.prev # this is [
 cmd + ctrl - 0x1E : yabai -m window --focus stack.next # this is ]
 
-# swap instead of warp
-cmd + shift + ctrl - j : yabai -m window --swap west
-cmd + shift + ctrl - k : yabai -m window --swap east
+# focus display
+cmd + ctrl - 0x2B : yabai -m display --focus prev # this is ,
+cmd + ctrl - 0x2F : yabai -m display --focus next # this is .
+
+# swap instead of warp; falls back to the vertical neighbour when the
+# window has none on that side
+cmd + ctrl - j : yabai -m window --swap west || yabai -m window --swap north
+cmd + ctrl - k : yabai -m window --swap east || yabai -m window --swap south
 
 # balance size of windows
-cmd + ctrl - 0 : yabai -m space --balance
-cmd + ctrl - 9 : yabai -m space --balance && yabai -m window --ratio rel:0.2
-cmd + ctrl - 8 : yabai -m space --balance && yabai -m window --ratio rel:-0.2
+cmd - 0 : yabai -m space --balance
+cmd - 9 : yabai -m space --balance && yabai -m window --ratio rel:0.2
+cmd - 8 : yabai -m space --balance && yabai -m window --ratio rel:-0.2
 
-# fast focus desktop
-cmd + ctrl - tab : yabai -m space --focus recent
-cmd + ctrl - p : yabai -m space --focus prev
-cmd + ctrl - n : yabai -m space --focus next
-cmd + ctrl - 1 : yabai -m space --focus 1
-cmd + ctrl - 2 : yabai -m space --focus 2
-cmd + ctrl - 3 : yabai -m space --focus 3
-cmd + ctrl - 4 : yabai -m space --focus 4
-cmd + ctrl - 5 : yabai -m space --focus 5
-cmd + ctrl - 6 : yabai -m space --focus 6
-cmd + ctrl - 7 : yabai -m space --focus 7
+# fast focus desktop. create_spaces.sh keeps 4 spaces per display. Focusing
+# the space you are already on is an error in yabai; keep it out of the log.
+cmd - 1 : yabai -m space --focus 1 2>/dev/null
+cmd - 2 : yabai -m space --focus 2 2>/dev/null
+cmd - 3 : yabai -m space --focus 3 2>/dev/null
+cmd - 4 : yabai -m space --focus 4 2>/dev/null
 
-# send window to desktop and follow focus
-shift + cmd + ctrl - tab : yabai -m window --space recent; yabai -m space --focus recent
-shift + cmd + ctrl - p : yabai -m window --space prev; yabai -m space --focus prev
-shift + cmd + ctrl - n : yabai -m window --space next; yabai -m space --focus next
-shift + cmd + ctrl - 1 : yabai -m window --space  1; yabai -m space --focus 1
-shift + cmd + ctrl - 2 : yabai -m window --space  2; yabai -m space --focus 2
-shift + cmd + ctrl - 3 : yabai -m window --space  3; yabai -m space --focus 3
-shift + cmd + ctrl - 4 : yabai -m window --space  4; yabai -m space --focus 4
-shift + cmd + ctrl - 5 : yabai -m window --space  5; yabai -m space --focus 5
-shift + cmd + ctrl - 6 : yabai -m window --space  6; yabai -m space --focus 6
-shift + cmd + ctrl - 7 : yabai -m window --space  7; yabai -m space --focus 7
-
-# set insertion point in focused container
-cmd + ctrl + alt - h : yabai -m window --insert west
-cmd + ctrl + alt - j : yabai -m window --insert south
-cmd + ctrl + alt - k : yabai -m window --insert north
-cmd + ctrl + alt - l : yabai -m window --insert east
-cmd + ctrl + alt - s : yabai -m window --insert stack
+# send window to desktop and follow focus (only if the move worked)
+cmd + ctrl - 1 : yabai -m window --space 1 && yabai -m space --focus 1
+cmd + ctrl - 2 : yabai -m window --space 2 && yabai -m space --focus 2
+cmd + ctrl - 3 : yabai -m window --space 3 && yabai -m space --focus 3
+cmd + ctrl - 4 : yabai -m window --space 4 && yabai -m space --focus 4
 
 # toggle window layout
-cmd + ctrl - e : yabai -m space --layout float
-shift + cmd + ctrl - e : yabai -m space --layout bsp
+cmd + ctrl - f : yabai -m space --layout float
+cmd + ctrl - e : yabai -m space --layout bsp
 
-# float layout
+# fullscreen zoom
 cmd + ctrl - space : yabai -m window --toggle zoom-fullscreen; sketchybar --trigger window_focus
 
-# float / unfloat window and center on screen
-# cmd + ctrl - space : yabai -m window --toggle float; yabai -m window --grid 4:4:1:1:2:2
+# window management
+cmd + ctrl - w : yabai -m window --close
+cmd + ctrl - o : yabai -m space --rotate 90
+cmd + ctrl - r : yabai -m space --mirror y-axis
 
 # Enable / Disable gaps in current workspace
-cmd + ctrl - g : yabai -m space --toggle padding; yabai -m space --toggle gap
+cmd - g : yabai -m space --toggle padding; yabai -m space --toggle gap
 
-# Toggle sketchybar
-shift + lalt - space : sketchybar --bar hidden=toggle
-shift + lalt - r : sketchybar --remove '/.*/' && sh -c 'export CONFIG_DIR=$HOME/.config/sketchybar && $CONFIG_DIR/sketchybarrc'
+# quickshade
+cmd + ctrl - q : open "quickshade://toggle"
+
+# sketchybar
+cmd + ctrl - t : ~/.config/sketchybar/theme-cycle.sh
+cmd + ctrl - b : sketchybar --bar hidden=toggle
+cmd + ctrl - u : sketchybar --reload
+cmd + ctrl - s : sketchybar --set calendar drawing=toggle

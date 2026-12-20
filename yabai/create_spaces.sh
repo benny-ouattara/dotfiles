@@ -1,29 +1,26 @@
 #!/bin/sh
 
-DESIRED_SPACES_PER_DISPLAY=4
-CURRENT_SPACES="$(yabai -m query --displays | jq -r '.[].spaces | @sh')"
+# Make sure every display has at least DESIRED_SPACES_PER_DISPLAY spaces.
+# Only creates missing spaces: extra ones are left alone, since they may hold
+# windows or have been added on purpose from the bar.
 
-DELTA=0
-while read -r line
+# Run from yabai signals, which do not have the Nix profile on PATH.
+export PATH="/run/current-system/sw/bin:/usr/local/bin:$PATH"
+
+DESIRED_SPACES_PER_DISPLAY=4
+
+for display in $(yabai -m query --displays | jq -r '.[].index')
 do
-  LAST_SPACE="$(echo "${line##* }")"
-  LAST_SPACE=$(($LAST_SPACE+$DELTA))
-  EXISTING_SPACE_COUNT="$(echo "$line" | wc -w)"
-  MISSING_SPACES=$(($DESIRED_SPACES_PER_DISPLAY - $EXISTING_SPACE_COUNT))
-  if [ "$MISSING_SPACES" -gt 0 ]; then
-    for i in $(seq 1 $MISSING_SPACES)
-    do
-      yabai -m space --create "$LAST_SPACE"
-      LAST_SPACE=$(($LAST_SPACE+1))
-    done
-  elif [ "$MISSING_SPACES" -lt 0 ]; then
-    for i in $(seq 1 $((-$MISSING_SPACES)))
-    do
-      yabai -m space --destroy "$LAST_SPACE"
-      LAST_SPACE=$(($LAST_SPACE-1))
-    done
-  fi
-  DELTA=$(($DELTA+$MISSING_SPACES))
-done <<< "$CURRENT_SPACES"
+  # Native-fullscreen apps get a space of their own; do not count those.
+  count=$(yabai -m query --spaces --display "$display" \
+            | jq '[.[] | select(."is-native-fullscreen" | not)] | length')
+
+  while [ "${count:-$DESIRED_SPACES_PER_DISPLAY}" -lt "$DESIRED_SPACES_PER_DISPLAY" ]
+  do
+    # --create takes a display, not a space.
+    yabai -m space --create "$display" || break
+    count=$((count + 1))
+  done
+done
 
 sketchybar --trigger space_change --trigger windows_on_spaces

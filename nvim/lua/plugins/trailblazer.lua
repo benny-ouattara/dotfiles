@@ -1,10 +1,14 @@
 local M = {}
 
+-- Under the state directory rather than cluttering ~.
+M.session_dir = vim.fn.stdpath("state") .. "/trailblazer/"
+vim.fn.mkdir(M.session_dir, "p")
+
 function M.init()
   local colors = require("catppuccin.palettes").get_palette()
   require("trailblazer").setup(
   {
-    custom_session_storage_dir = "~/tb_sessions/",
+    custom_session_storage_dir = M.session_dir,
     trail_options = {
       available_trail_mark_modes = {
         "global_chron_buf_switch_group_chron",
@@ -13,10 +17,10 @@ function M.init()
       current_trail_mark_mode = "global_chron_buf_switch_group_chron",
       verbose_trail_mark_select = false,
       mark_symbol = "•",
-      newest_mark_symbol = "",
-      cursor_mark_symbol = "",
-      next_mark_symbol = "ﭠ",
-      previous_mark_symbol = "ﭢ",
+      newest_mark_symbol = "",
+      cursor_mark_symbol = "",
+      next_mark_symbol = "",
+      previous_mark_symbol = "",
       multiple_mark_symbol_counters_enabled = false,
       trail_mark_symbol_line_indicators_enabled = true,
       trail_mark_list_rows = 5,

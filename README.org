@@ -1,0 +1,317 @@
+#+title: Dotfiles
+#+author: Ben
+#+startup: show2levels
+
+* Overview
+Personal dotfiles. On macOS =~/.config= is a symlink to this repository, and the system is declared with [[https://github.com/LnL7/nix-darwin][nix-darwin]]: Nix flakes with Home Manager.
+
+Hosts:
+- *kite* — macOS (x86_64-darwin), primary workstation. Everything below is about kite unless it says otherwise.
+- *otter* — Linux (Guix) home server, declared in =guix/=. It runs the Ollama models, receives kite's backups, and shares some of these files: =isyncrc=, =msmtp/config=, the notmuch and afew configs, =nix-darwin/scripts/sync-mail.sh= and the two =git/*.gitconfig= files are used there too, so changes to them must work on both machines. Its firewall lets only the tailnet reach its services; the LAN gets ssh and Syncthing. The Linux desktop configs (=stumpwm/=, =polybar/=, =rofi/=, =picom/=, =dunst/=) are otter's.
+
+* Day-to-day
+Everything goes through =up=, a wrapper around =nix-darwin/Makefile=. =up help= lists every target.
+
+| Command           | What it does                                                   |
+|-------------------+----------------------------------------------------------------|
+| up kite           | Rebuild and switch nix-darwin and Home Manager (asks for sudo) |
+| up dry-run        | Build the next system and show package changes, no switch      |
+| up reset          | =up kite=, then restart yabai and skhd                         |
+| up rollback       | Go back to the previous generation                             |
+| up diff           | Package changes made by the last switch                        |
+| up upgrade        | Update =flake.lock=, then switch                               |
+| up restart-<name> | Restart a service (yabai, skhd, sketchybar, mcron)             |
+| up logs           | Tail the service logs in =~/.logs=                             |
+| up backup         | Run the backup now; =up backup-status= lists snapshots         |
+| up yabai-hash     | Hash for the yabai sudoers rule after a yabai upgrade          |
+| up models         | Create or update otter's Ollama models from =ollama/=         |
+| nixrepl           | REPL on the kite configuration (=config=, =pkgs=, =options=)   |
+
+A pre-commit hook (=up install-hooks=) checks Nix syntax and the flake before each commit.
+
+* Fresh install
+1. Clone to =~/Code/dotfiles= and link it: =ln -s ~/Code/dotfiles ~/.config=. Apps write into =~/.config=, so generated files land in the repository; =.gitignore= keeps them out.
+2. Restore =~/.ssh=, =~/.gnupg= and =~/.password-store= (from the backup, see below). Mail passwords and the backup password are =pass= entries, so mail sync and backups do not work without them.
+3. =make -f ~/Code/dotfiles/nix-darwin/Makefile bootstrap= installs Nix and Homebrew if missing and does the first switch. After that, =up kite=.
+4. =up install-hooks=.
+5. Install Doom Emacs into =~/.emacs.d= and run =doom sync=.
+6. Sign in to Proton Mail Bridge (the two Proton accounts sync through it on 127.0.0.1), then run =sync-mail=.
+7. App Store apps are not declared anywhere; reinstall those by hand.
+
+* System Architecture
+#+begin_example
+nix-darwin/
+  flake.nix        Entry point
+  kite.nix         System packages, services, macOS defaults
+  home.nix         Home Manager: git, zsh, fzf, ssh, direnv, starship, zoxide
+  brew.nix         Homebrew casks and formulae (GUI apps, Emacs)
+  overlays/        Custom Nix overlays (scripts)
+  scripts/         up, nixrepl, mount-otter; backup.sh and sync-mail.sh (wrapped in kite.nix)
+  Makefile         The targets behind `up`
+#+end_example
+
+Caps Lock is Control when held and Escape when tapped (=karabiner/=).
+
+* Window Management
+** Yabai (tiling WM)
+Managed via Homebrew. BSP tiling with 4 spaces per display.
+
+** skhd (hotkey daemon)
+Managed via nix-darwin service. All keybindings below.
+
+*** App Launchers
+| Key        | Action             |
+|------------+--------------------|
+| Cmd+Return | Kitty terminal     |
+| Cmd+b      | Brave Browser      |
+| Cmd+e      | Emacs (new frame)  |
+| Cmd+Ctrl+d | Emacs dired        |
+| Cmd+Ctrl+i | Emacs elfeed       |
+| Cmd+Ctrl+a | Emacs org-agenda   |
+| Cmd+Ctrl+y | Emacs ~/Sync/org   |
+| Cmd+Ctrl+m | Emacs notmuch      |
+| Cmd+Ctrl+c | Org capture        |
+| Cmd+Ctrl+v | Ranger in Kitty    |
+
+*** Window Focus & Swap
+| Key          | Action                |
+|--------------+-----------------------|
+| Cmd+j/k      | Focus prev/next (wraps) |
+| Cmd+Ctrl+j/k | Swap west/east, else north/south |
+| Cmd+Ctrl+h/l | Resize -5%/+5%        |
+| Cmd+Ctrl+[/] | Focus stack prev/next |
+| Cmd+Ctrl+,/. | Focus display prev/next |
+
+*** Spaces
+| Key          | Action               |
+|--------------+----------------------|
+| Cmd+1-4      | Focus space 1-4      |
+| Cmd+Ctrl+1-4 | Send window to space |
+
+*** Layout & Windows
+| Key            | Action                |
+|----------------+-----------------------|
+| Cmd+0          | Balance windows       |
+| Cmd+8/9        | Balance + shrink/grow |
+| Cmd+Ctrl+o     | Rotate layout 90      |
+| Cmd+Ctrl+r     | Mirror layout         |
+| Cmd+g          | Toggle gaps           |
+| Cmd+Ctrl+Space | Toggle fullscreen     |
+| Cmd+Ctrl+f     | Float layout          |
+| Cmd+Ctrl+e     | BSP layout            |
+| Cmd+Ctrl+w     | Close window          |
+
+*** Sketchybar
+| Key        | Action          |
+|------------+-----------------|
+| Cmd+Ctrl+t | Cycle theme     |
+| Cmd+Ctrl+b | Toggle bar      |
+| Cmd+Ctrl+u | Reload bar      |
+| Cmd+Ctrl+s | Toggle calendar |
+
+*** Other
+| Key        | Action            |
+|------------+-------------------|
+| Cmd+Ctrl+q | Toggle Quickshade |
+
+* Sketchybar
+Status bar with modules: apple menu, spaces, yabai state, front app, spotify, calendar, brew updates, wifi, battery, volume, CPU graph.
+
+** Themes
+6 themes, cycled with =Cmd+Ctrl+t=:
+- Catppuccin Mocha (default)
+- Tokyo Night
+- Nord
+- Dracula
+- Rose Pine
+- Gruvbox
+
+* Terminal
+** Kitty
+Primary terminal. Catppuccin Mocha theme, Iosevka Term font (IosevkaTerm Nerd Font Mono on macOS). Tabs/panes delegated to Zellij.
+
+** Zsh
+Managed by Home Manager. Autosuggestion, syntax highlighting, starship prompt.
+
+*** Keybindings
+| Key    | Action                    |
+|--------+---------------------------|
+| Ctrl+F | fzf file search (fd)      |
+| Ctrl+G | fzf history search        |
+| Ctrl+B | fzf cd into directory     |
+| Ctrl+X Ctrl+B | Open broot; =/= to search, Alt+Enter cds to the selection |
+| Ctrl+X Ctrl+A | Turn the description on the command line into a shell command (does not run it) |
+| Ctrl+R | atuin history search      |
+
+*** Aliases
+| Alias    | Command                          |
+|----------+----------------------------------|
+| cat      | bat                              |
+| ls       | eza                              |
+| tree     | eza --tree                       |
+| r        | ranger                           |
+| zj       | zellij attach -c main            |
+| z        | zoxide interactive               |
+| ask      | aichat, fast model               |
+| think    | aichat, reasoning model          |
+| code     | aichat, coding model             |
+| kssh     | kitten ssh                       |
+| reload   | exec $SHELL -l                   |
+| otter-on | SSH tunnel to otter              |
+| oc-dash  | OpenClaw dashboard on otter, via tunnel |
+
+*** AI
+=aichat= talks to the Ollama server on otter; nothing runs on kite. =ask= is =qwen3.5= with reasoning off (about a second per short answer), =think= is =deepseek-r1= and prints its reasoning, =code= is =qwen2.5-coder=. otter loads a model with a 4096-token context unless its Modelfile says otherwise, and silently drops the start of anything longer. =ask= therefore uses =qwen3.5:9b-16k=, built from =ollama/= with a 16k context; =up models= creates or updates those models on otter. The other models keep the 4096 limit, and aichat refuses input over a model's limit instead of letting it be cut. The local =ollama= command is a client for otter too (=OLLAMA_HOST=).
+
+=opencode= is the coding agent, using models through OpenRouter (=opencode/=). Tab switches between the built-in =plan= (read-only, DeepSeek) and =build= (implements, Kimi); =review= challenges a plan and =language= answers general questions. Standing instructions, including the plan format, are in =opencode/AGENTS.md=. The API key comes from the =pass= entry =api/openrouter= at launch.
+
+** Zellij
+Terminal multiplexer. Catppuccin Mocha, compact layout, vim keybindings.
+
+All bindings are on Alt or inside a mode; bare Ctrl keys are left to the shell and editors.
+
+*** Alt — direct actions (no mode switch)
+| Key         | Action                   |
+|-------------+--------------------------|
+| Alt+h/j/k/l | Focus pane/tab           |
+| Alt+1-7     | Jump to tab              |
+| Cmd+Shift+j/k | Previous/next pane (kitty sends Alt+Shift+j/k) |
+| Alt+r       | Split right              |
+| Alt+x       | Close pane               |
+| Alt+z       | Toggle fullscreen (zoom) |
+| Alt+v       | Toggle floating panes    |
+| Alt+e       | Embed/float pane         |
+| Alt+/-      | Resize increase/decrease |
+| Alt+[/]     | Previous/next layout     |
+| Alt+u       | Lock / unlock            |
+
+*** Alt — mode leaders
+| Key   | Mode    | Actions                                                        |
+|-------+---------+----------------------------------------------------------------|
+| Alt+p | Pane    | n/d/r/s=new, x=close, f=fullscreen, w=floating                 |
+| Alt+t | Tab     | n=new, x=close, r=rename, 1-7=go                               |
+| Alt+n | Resize  | h/j/k/l=grow, H/J/K/L=shrink                                   |
+| Alt+m | Move    | h/j/k/l=move pane                                              |
+| Alt+s | Scroll  | j/k=line, d/u=half page, g/G=top/bottom, s=search, e=in editor |
+| Alt+o | Session | d=detach, w=session manager, q=quit                            |
+
+* File Navigation
+** fzf
+Fuzzy finder powered by =fd=. Respects =.gitignore=, skips =.git=.
+- File search: bat preview
+- Dir search: eza tree preview
+- History: exact match, no preview
+- Preview scroll: Ctrl+d/u
+
+** Broot
+Tree-based fuzzy file explorer. Catppuccin Mocha, Nerd Font icons, git status. Modal (vim-style) keys: starts in command mode, =j/k= to move, =/= to search, Esc back to command mode.
+- =br= runs it with shell integration: Alt+Enter cds to the selection
+- Enter opens file in =$EDITOR= at matching line
+- =:rm= moves to trash
+- =:gtr= jumps to git root
+- =Alt+g= toggles git status filter
+- Ctrl+t opens terminal at current dir
+
+** Ranger
+Three-column file manager with image preview via Kitty.
+- =ee= opens in =$EDITOR=
+- =dD= moves to the macOS Trash, =X= extracts an archive
+- =Ctrl+f= fzf fuzzy find
+- =gd/gs/go/gc/gD/gm= quick navigation (Downloads, Sync, org, Code, dotfiles, mail)
+- =mk/mf= mkdir/touch
+- Git-aware, hidden files shown
+
+* Email
+** Accounts
+13 accounts, named the same way in mbsync, msmtp, notmuch folders and tags:
+- Gmail: =gmail=
+- Proton, through Proton Mail Bridge on 127.0.0.1: =protonmail=, =jfund=
+- MXroute: =jcash-support=, =jcash-ops=, =jcash-compliance=, =jcash-info=, =jcash-fraud=, =jcash-hr=, =jcash-sales=, =jcash-system=, =jgroup-ben=, =jgroup-system=
+
+** Stack
+- *isync/mbsync* — IMAP sync (=isyncrc=)
+- *notmuch* — indexing and search
+- *afew* — auto-tagging
+- *msmtp* — SMTP sending; the account is picked from the From address and there is no default, so an unknown From fails instead of going out through the wrong account
+- *sync-mail* — runs mbsync, notmuch and afew; mcron calls it every 5 minutes, and it can be run by hand
+- *Doom Emacs notmuch* — reading and composing; *himalaya* from the terminal
+
+** Tags
+Each message is tagged on three axes (=afew/config=):
+- *Account*: =gmail=, =protonmail=, =jfund=, =jcash=, =jgroup=, plus a role for the Jaza mailboxes (=support=, =ops=, =hr=, ...)
+- *Kind*: =substack=, =github=, =alert=, =signing= and =finance= stay in the inbox; =newsletter=, =notification=, =dmarc= and =delivery= skip it
+- *State*: =inbox=, =unread=, =flagged=, =sent=, =spam=, =trash=
+
+The inbox is for people and things that need action. Read, unflagged mail older than 30 days leaves it automatically. Deleting is local: it tags the message and nothing is moved on the server. Mail trashed, archived or marked as spam on a phone is retagged to match on the next sync.
+
+Do not retag with =afew --all=: it would put every archived message back in the inbox. Daily tag dumps are kept in =~/.local/state/notmuch/tag-backups=.
+
+Keep a dot out of the display name (=Ben=, not =Ben A.=): unquoted, it makes the From header invalid and Gmail then skips its DKIM signature and can bounce the message.
+
+* Backups
+=kite-backup= makes an encrypted restic backup to otter over SFTP, daily at 18:00 (launchd) or on demand with =up backup=. It covers what cannot be re-downloaded: =~/.password-store=, =~/.gnupg=, =~/.ssh=, =~/.aws=, =~/.mail=, the notmuch database and =~/Sync=. Retention is 7 daily, 4 weekly and 6 monthly snapshots.
+
+Any restic command can be passed through:
+#+begin_src sh
+kite-backup snapshots
+kite-backup restore latest --target /tmp/restore
+#+end_src
+
+The repository password is the =pass= entry =restic/kite=. The password store is itself inside the backup, so keep a copy of that password somewhere else.
+
+* Git
+The ssh key is chosen from the remote URL, not from where a repository is cloned: =benny-ouattara/*= remotes use the personal key and =jazafund/*= remotes the company key (=git/*.gitconfig=, included from =home.nix=). Without that, ssh offers the agent's key first and GitHub signs you in as the wrong account.
+
+=git dft= shows a structural diff with difftastic; plain =git diff= is unchanged.
+
+* Emacs (Doom)
+Literate config in =doom/config.org=, tangled to =config.el=.
+
+** Key features
+- notmuch email with shr rendering (Doom font, max-width 100)
+- org-agenda with custom views (daily, people, OKRs)
+- org-roam for knowledge management
+- org-capture templates (tasks, notes, email tasks, 1-1 meetings)
+- elfeed for RSS
+- LSP via emacs-lsp-booster
+
+* CLI Tools
+| Tool       | Purpose                      | Alias/Key  |
+|------------+------------------------------+------------|
+| bat        | Cat with syntax highlighting |            |
+| eza        | Modern ls                    | ls         |
+| fd         | Modern find                  |            |
+| ripgrep    | Fast grep                    |            |
+| fzf        | Fuzzy finder                 | Ctrl+F/G/B |
+| zoxide     | Smart cd                     | z          |
+| broot      | Tree explorer                | Ctrl+X Ctrl+B |
+| ranger     | File manager                 | r          |
+| btop       | System monitor               |            |
+| dust       | Disk usage                   |            |
+| procs      | Process viewer               |            |
+| tokei      | Code statistics              |            |
+| hexyl      | Hex viewer                   |            |
+| hwatch     | Watch with history           |            |
+| glow       | Markdown renderer            |            |
+| marimo     | Python notebooks (via uv)    |            |
+| difftastic | Structural diff              | git dft    |
+| bandwhich  | Network bandwidth monitor    |            |
+| zellij     | Terminal multiplexer         |            |
+| hyperfine  | Command benchmarking         |            |
+| tldr       | Simplified man pages         |            |
+| just       | Task runner                  |            |
+| restic     | Backups                      | kite-backup |
+| nvim       | Terminal editor, =$EDITOR=   |            |
+| atuin      | Shell history search         | Ctrl+R     |
+| aichat     | LLM client for otter         | ask, think, code |
+| himalaya   | Terminal mail client         |            |
+
+* Services
+- *skhd* — hotkey daemon (nix-darwin)
+- *sketchybar* — status bar (nix-darwin)
+- *yabai* — window manager (Homebrew service)
+- *mcron* — runs =sync-mail= every 5 minutes
+- *backup* — =kite-backup= daily at 18:00
+- *nix.gc* — daily garbage collection (generations older than 14 days) and store optimisation
+
+Logs are in =~/.logs=; =up logs= tails them.

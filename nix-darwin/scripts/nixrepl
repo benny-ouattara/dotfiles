@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+# Open a REPL on the kite system: `config`, `pkgs` and `options` are in scope,
+# e.g. `config.home-manager.users.benouattara.programs.git.settings`.
+exec nix repl "$HOME/Code/dotfiles/nix-darwin#darwinConfigurations.kite" "$@"

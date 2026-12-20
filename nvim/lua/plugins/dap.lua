@@ -1,15 +1,20 @@
 local dap = require('dap')
 
-dap.adapters.lldb = {
-  type = 'executable',
-  command = '/opt/homebrew/opt/llvm/bin/lldb-vscode', -- adjust as needed
-  name = "lldb"
+-- codelldb is installed by Mason (see plugins.mason); it works on Intel and
+-- Apple Silicon without a Homebrew LLVM.
+dap.adapters.codelldb = {
+  type = 'server',
+  port = '${port}',
+  executable = {
+    command = vim.fn.stdpath("data") .. "/mason/bin/codelldb",
+    args = { '--port', '${port}' },
+  },
 }
 
 dap.configurations.c = {
   {
     name = "Launch",
-    type = "lldb",
+    type = "codelldb",
     request = "launch",
     program = function()
       local cwd = vim.fn.getcwd()
@@ -18,8 +23,6 @@ dap.configurations.c = {
     cwd = '${workspaceFolder}',
     stopOnEntry = false,
     args = {},
-    runInTerminal = false,
-    postRunCommands = {'process handle -p true -s false -n false SIGWINCH'}
   },
 }
 

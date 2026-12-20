@@ -1,26 +1,184 @@
+# Three kinds of tag, each answering one question:
+#   where it arrived   gmail, protonmail, jfund, jcash, jgroup, and a role tag
+#                      for the Jaza mailboxes (support, hr, ...)
+#   what kind it is    notification, dmarc, newsletter, delivery (leave the
+#                      inbox); substack, github, alert, signing, finance (stay)
+#   what state it is   inbox, unread, flagged, sent, draft, spam, trash
+# The inbox is for mail from people and things that need action. Read mail
+# older than 30 days is archived by scripts/sync-mail.sh.
+#
+# afew only tags new mail. After changing a rule, re-tag existing mail with
+# `notmuch tag`, not `afew --all`: InboxFilter would un-archive everything.
+
 [SpamFilter]
 [KillThreadsFilter]
-[ListMailsFilter]
 [ArchiveSentMailsFilter]
 
-[Filter.1]
-query = 'zangao@spotify.com'
-tags = +spotify
-message = Spotify mail
+# ---- Where: accounts. Each has its own maildir, so the folder is the
+# reliable signal; To: alone misses Cc, Bcc, aliases and lists. The To:
+# clauses stay for mail addressed to one account but delivered into another.
 
-[Filter.2]
-query = 'benny.ouattara@gmail.com'
+[Filter.1]
+query = path:gmail/** OR to:benny.ouattara@gmail.com
 tags = +gmail
 message = Personal gmail
 
-[Filter.3]
-query = 'benny.ouattara@protonmail.com'
+[Filter.2]
+query = path:protonmail/** OR to:ben.ouattara@proton.me OR to:ben.abubakar@proton.me
 tags = +protonmail
 message = Personal protonmail
 
+[Filter.3]
+query = path:jfund/** OR to:jazafund@proton.me OR to:admin@jazafund.com OR to:ben@jazafund.com
+tags = +jfund
+message = JazaFund mail
+
 [Filter.4]
-query = 'subject:fleetshift-bot OR subject:"Use Spotify BOM version" OR subject:"Use Spotify root version" OR subject:"Update dependent library versions"'
-tags = -new;+fleetshift
-message = Auto mark fleetshift bot emails
+query = path:jcash-support/** OR path:jcash-ops/** OR path:jcash-compliance/** OR path:jcash-info/** OR path:jcash-fraud/** OR path:jcash-hr/** OR path:jcash-sales/** OR path:jcash-system/** OR to:support@jaza.cash OR to:ops@jaza.cash OR to:compliance@jaza.cash OR to:info@jaza.cash OR to:fraud@jaza.cash OR to:hr@jaza.cash OR to:sales@jaza.cash OR to:system@jaza.cash
+tags = +jcash
+message = JazaCash mail
+
+[Filter.5]
+query = path:jgroup-ben/** OR path:jgroup-system/** OR to:ben@jazagroup.com OR to:system@jazagroup.com
+tags = +jgroup
+message = JazaGroup mail
+
+# ---- Where: which Jaza mailbox.
+
+[Filter.20]
+query = path:jcash-support/**
+tags = +support
+message = support@
+
+[Filter.21]
+query = path:jcash-ops/**
+tags = +ops
+message = ops@
+
+[Filter.22]
+query = path:jcash-compliance/**
+tags = +compliance
+message = compliance@
+
+[Filter.23]
+query = path:jcash-info/**
+tags = +info
+message = info@
+
+[Filter.24]
+query = path:jcash-fraud/**
+tags = +fraud
+message = fraud@
+
+[Filter.25]
+query = path:jcash-hr/**
+tags = +hr
+message = hr@
+
+[Filter.26]
+query = path:jcash-sales/**
+tags = +sales
+message = sales@
+
+[Filter.27]
+query = path:jcash-system/**
+tags = +system
+message = system@
+
+# ---- What kind: these stay in the inbox.
+
+[Filter.30]
+query = from:substack.com
+tags = +substack
+message = Substack
+
+[Filter.31]
+query = from:github.com
+tags = +github
+message = GitHub
+
+[Filter.32]
+query = from:getsentry.com OR from:costalerts.amazonaws.com
+tags = +alert
+message = Alerts (Sentry, AWS cost)
+
+[Filter.33]
+query = from:boldsign.com OR from:docusign.net
+tags = +signing
+message = Signing requests
+
+[Filter.34]
+query = from:chase.com
+tags = +finance
+message = Finance
+
+# ---- What kind: bulk mail. Anything carrying a List-Id header is list mail,
+# unless one of the kinds above already claimed it (GitHub, Sentry, Chase and
+# BoldSign all send List-Id). One tag, not one per list.
+
+[HeaderMatchingFilter.1]
+header = List-Id
+pattern = \S
+tags = +newsletter
+tags_blacklist = substack;github;alert;signing;finance;notification
+message = Mailing lists
+
+[Filter.40]
+query = from:interactive.wsj.com
+tags = +newsletter
+message = Newsletters without a List-Id
+
+[Filter.41]
+query = from:informeddelivery.usps.com OR from:parcelpending.com
+tags = +delivery
+message = Delivery notices
+
+[Filter.42]
+query = from:no-reply@jaza.cash
+tags = +notification
+message = Jaza app notifications
+
+[Filter.43]
+query = from:dmarc OR subject:"Report domain"
+tags = +dmarc
+message = DMARC reports
+
+[Filter.44]
+query = folder:/spam/
+tags = +spam
+message = Spam folders
 
 [InboxFilter]
+
+# ---- What state: everything below runs after InboxFilter, which would
+# otherwise put the inbox tag straight back.
+
+[Filter.50]
+query = tag:notification OR tag:dmarc OR tag:newsletter OR tag:delivery OR tag:spam
+tags = -inbox
+message = Kinds that skip the inbox
+
+# Mail already in a server Trash folder (deleted from a phone or webmail).
+# `trash` is in notmuch's exclude_tags, so it is hidden from searches.
+[Filter.51]
+query = folder:/trash/
+tags = +trash; -inbox
+message = Trash folders
+
+# Sent mail synced from the server (phone, webmail). ArchiveSentMailsFilter
+# only catches mail whose From matches a configured address.
+[Filter.52]
+query = folder:/sent/
+tags = +sent; -inbox
+message = Sent folders
+
+[Filter.53]
+query = folder:/drafts/
+tags = -inbox
+message = Drafts folders
+
+# Mail archived on the server (phone, webmail): searchable, not in the inbox.
+[Filter.54]
+query = folder:/archive/
+tags = -inbox
+message = Archive folders

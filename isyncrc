@@ -1,0 +1,846 @@
+# mbsync configuration, shared by kite and otter (~/.mbsyncrc links here on
+# otter). Run through sync-mail, which also drives notmuch and afew.
+
+# Keep the server's arrival date on pulled files and the original date on
+# uploaded ones; without it both get the time of the sync.
+CopyArrivalDate yes
+
+# Archive channels exist only for accounts whose server has an Archive folder:
+# mbsync fails a channel when the folder is missing on both sides.
+
+################################ JCash ##############################################
+IMAPAccount jcash-support
+Host heracles.mxrouting.net
+User support@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-support-remote
+Account jcash-support
+
+MaildirStore jcash-support-local
+Path ~/.mail/jcash-support/
+Inbox ~/.mail/jcash-support/INBOX
+SubFolders Verbatim
+
+Channel jcash-support-inbox
+Far :jcash-support-remote:
+Near :jcash-support-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-support-sent
+Far :jcash-support-remote:"Sent"
+Near :jcash-support-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-support-drafts
+Far :jcash-support-remote:"Drafts"
+Near :jcash-support-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-support-trash
+Far :jcash-support-remote:"Trash"
+Near :jcash-support-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-support-spam
+Far :jcash-support-remote:"Junk"
+Near :jcash-support-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-support-archive
+Far :jcash-support-remote:"Archive"
+Near :jcash-support-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-support
+Channel jcash-support-inbox
+Channel jcash-support-sent
+Channel jcash-support-drafts
+Channel jcash-support-trash
+Channel jcash-support-spam
+Channel jcash-support-archive
+
+IMAPAccount jcash-ops
+Host heracles.mxrouting.net
+User ops@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-ops-remote
+Account jcash-ops
+
+MaildirStore jcash-ops-local
+Path ~/.mail/jcash-ops/
+Inbox ~/.mail/jcash-ops/INBOX
+SubFolders Verbatim
+
+Channel jcash-ops-inbox
+Far :jcash-ops-remote:
+Near :jcash-ops-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-ops-sent
+Far :jcash-ops-remote:"Sent"
+Near :jcash-ops-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-ops-drafts
+Far :jcash-ops-remote:"Drafts"
+Near :jcash-ops-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-ops-trash
+Far :jcash-ops-remote:"Trash"
+Near :jcash-ops-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-ops-spam
+Far :jcash-ops-remote:"Junk"
+Near :jcash-ops-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-ops
+Channel jcash-ops-inbox
+Channel jcash-ops-sent
+Channel jcash-ops-drafts
+Channel jcash-ops-trash
+Channel jcash-ops-spam
+
+IMAPAccount jcash-compliance
+Host heracles.mxrouting.net
+User compliance@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-compliance-remote
+Account jcash-compliance
+
+MaildirStore jcash-compliance-local
+Path ~/.mail/jcash-compliance/
+Inbox ~/.mail/jcash-compliance/INBOX
+SubFolders Verbatim
+
+Channel jcash-compliance-inbox
+Far :jcash-compliance-remote:
+Near :jcash-compliance-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-compliance-sent
+Far :jcash-compliance-remote:"Sent"
+Near :jcash-compliance-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-compliance-drafts
+Far :jcash-compliance-remote:"Drafts"
+Near :jcash-compliance-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-compliance-trash
+Far :jcash-compliance-remote:"Trash"
+Near :jcash-compliance-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-compliance-spam
+Far :jcash-compliance-remote:"Junk"
+Near :jcash-compliance-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-compliance
+Channel jcash-compliance-inbox
+Channel jcash-compliance-sent
+Channel jcash-compliance-drafts
+Channel jcash-compliance-trash
+Channel jcash-compliance-spam
+
+IMAPAccount jcash-info
+Host heracles.mxrouting.net
+User info@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-info-remote
+Account jcash-info
+
+MaildirStore jcash-info-local
+Path ~/.mail/jcash-info/
+Inbox ~/.mail/jcash-info/INBOX
+SubFolders Verbatim
+
+Channel jcash-info-inbox
+Far :jcash-info-remote:
+Near :jcash-info-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-info-sent
+Far :jcash-info-remote:"Sent"
+Near :jcash-info-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-info-drafts
+Far :jcash-info-remote:"Drafts"
+Near :jcash-info-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-info-trash
+Far :jcash-info-remote:"Trash"
+Near :jcash-info-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-info-spam
+Far :jcash-info-remote:"Junk"
+Near :jcash-info-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-info
+Channel jcash-info-inbox
+Channel jcash-info-sent
+Channel jcash-info-drafts
+Channel jcash-info-trash
+Channel jcash-info-spam
+
+IMAPAccount jcash-fraud
+Host heracles.mxrouting.net
+User fraud@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-fraud-remote
+Account jcash-fraud
+
+MaildirStore jcash-fraud-local
+Path ~/.mail/jcash-fraud/
+Inbox ~/.mail/jcash-fraud/INBOX
+SubFolders Verbatim
+
+Channel jcash-fraud-inbox
+Far :jcash-fraud-remote:
+Near :jcash-fraud-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-fraud-sent
+Far :jcash-fraud-remote:"Sent"
+Near :jcash-fraud-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-fraud-drafts
+Far :jcash-fraud-remote:"Drafts"
+Near :jcash-fraud-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-fraud-trash
+Far :jcash-fraud-remote:"Trash"
+Near :jcash-fraud-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-fraud-spam
+Far :jcash-fraud-remote:"Junk"
+Near :jcash-fraud-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-fraud
+Channel jcash-fraud-inbox
+Channel jcash-fraud-sent
+Channel jcash-fraud-drafts
+Channel jcash-fraud-trash
+Channel jcash-fraud-spam
+
+IMAPAccount jcash-hr
+Host heracles.mxrouting.net
+User hr@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-hr-remote
+Account jcash-hr
+
+MaildirStore jcash-hr-local
+Path ~/.mail/jcash-hr/
+Inbox ~/.mail/jcash-hr/INBOX
+SubFolders Verbatim
+
+Channel jcash-hr-inbox
+Far :jcash-hr-remote:
+Near :jcash-hr-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-hr-sent
+Far :jcash-hr-remote:"Sent"
+Near :jcash-hr-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-hr-drafts
+Far :jcash-hr-remote:"Drafts"
+Near :jcash-hr-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-hr-trash
+Far :jcash-hr-remote:"Trash"
+Near :jcash-hr-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-hr-spam
+Far :jcash-hr-remote:"Junk"
+Near :jcash-hr-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-hr-archive
+Far :jcash-hr-remote:"Archive"
+Near :jcash-hr-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-hr
+Channel jcash-hr-inbox
+Channel jcash-hr-sent
+Channel jcash-hr-drafts
+Channel jcash-hr-trash
+Channel jcash-hr-spam
+Channel jcash-hr-archive
+
+IMAPAccount jcash-sales
+Host heracles.mxrouting.net
+User sales@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-sales-remote
+Account jcash-sales
+
+MaildirStore jcash-sales-local
+Path ~/.mail/jcash-sales/
+Inbox ~/.mail/jcash-sales/INBOX
+SubFolders Verbatim
+
+Channel jcash-sales-inbox
+Far :jcash-sales-remote:
+Near :jcash-sales-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-sales-sent
+Far :jcash-sales-remote:"Sent"
+Near :jcash-sales-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-sales-drafts
+Far :jcash-sales-remote:"Drafts"
+Near :jcash-sales-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-sales-trash
+Far :jcash-sales-remote:"Trash"
+Near :jcash-sales-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-sales-spam
+Far :jcash-sales-remote:"Junk"
+Near :jcash-sales-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-sales
+Channel jcash-sales-inbox
+Channel jcash-sales-sent
+Channel jcash-sales-drafts
+Channel jcash-sales-trash
+Channel jcash-sales-spam
+
+IMAPAccount jcash-system
+Host heracles.mxrouting.net
+User system@jaza.cash
+PassCmd "pass Email/jcash"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jcash-system-remote
+Account jcash-system
+
+MaildirStore jcash-system-local
+Path ~/.mail/jcash-system/
+Inbox ~/.mail/jcash-system/INBOX
+SubFolders Verbatim
+
+Channel jcash-system-inbox
+Far :jcash-system-remote:
+Near :jcash-system-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-system-sent
+Far :jcash-system-remote:"Sent"
+Near :jcash-system-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-system-drafts
+Far :jcash-system-remote:"Drafts"
+Near :jcash-system-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-system-trash
+Far :jcash-system-remote:"Trash"
+Near :jcash-system-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-system-spam
+Far :jcash-system-remote:"Junk"
+Near :jcash-system-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jcash-system-archive
+Far :jcash-system-remote:"Archive"
+Near :jcash-system-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Group jcash-system
+Channel jcash-system-inbox
+Channel jcash-system-sent
+Channel jcash-system-drafts
+Channel jcash-system-trash
+Channel jcash-system-spam
+Channel jcash-system-archive
+
+################################ PERSONAL GMAIL ##############################################
+IMAPAccount gmail
+Host imap.gmail.com
+User benny.ouattara@gmail.com
+PassCmd "pass Email/gmail"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore gmail-remote
+Account gmail
+
+MaildirStore gmail-local
+Path ~/.mail/gmail/
+Inbox ~/.mail/gmail/INBOX
+SubFolders Verbatim
+
+Channel gmail-inbox
+Far :gmail-remote:
+Near :gmail-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-sent
+Far :gmail-remote:"[Gmail]/Sent Mail"
+Near :gmail-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-drafts
+Far :gmail-remote:"[Gmail]/Drafts"
+Near :gmail-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-trash
+Far :gmail-remote:"[Gmail]/Trash"
+Near :gmail-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel gmail-spam
+Far :gmail-remote:"[Gmail]/Spam"
+Near :gmail-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+# Gmail exposes exactly 1000 messages per IMAP folder here -- INBOX and Sent
+# Mail both report 1000 far-side, while every other account reports its true
+# size. That is Gmail's "Folder size limits" IMAP setting, not a local cap;
+# mbsync mirrors everything the server offers (near side == far side).
+#
+# The [Gmail]/All Mail channel was removed because of it: All Mail's 1000 were
+# all present in INBOX or sent already, so it added no unique message and cost
+# ~1000 duplicate files. If that Gmail setting is ever raised, re-add the
+# channel -- All Mail is what would then carry archived mail that never hit
+# the INBOX.
+
+Group gmail
+Channel gmail-inbox
+Channel gmail-sent
+Channel gmail-drafts
+Channel gmail-trash
+Channel gmail-spam
+
+################################# PROTONMAIL ##############################################
+IMAPAccount protonmail
+Host 127.0.0.1
+Port 1143
+User ben.abubakar@proton.me
+PassCmd "pass Email/proton"
+AuthMechs LOGIN
+TLSType NONE
+
+IMAPStore pm-remote
+Account protonmail
+
+MaildirStore pm-local
+Path ~/.mail/protonmail/
+Inbox ~/.mail/protonmail/INBOX
+SubFolders Verbatim
+
+Channel pm-inbox
+Far :pm-remote:
+Near :pm-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel pm-sent
+Far :pm-remote:"Sent"
+Near :pm-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel pm-trash
+Far :pm-remote:"Trash"
+Near :pm-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel pm-spam
+Far :pm-remote:"Spam"
+Near :pm-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel pm-archive
+Far :pm-remote:"Archive"
+Near :pm-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Channel pm-drafts
+Far :pm-remote:"Drafts"
+Near :pm-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Group protonmail
+Channel pm-inbox
+Channel pm-sent
+Channel pm-drafts
+Channel pm-trash
+Channel pm-spam
+Channel pm-archive
+
+################################# JFUND ##############################################
+IMAPAccount jfund
+Host 127.0.0.1
+Port 1143
+User jazafund@proton.me
+PassCmd "pass Email/jfund"
+AuthMechs LOGIN
+TLSType NONE
+
+IMAPStore jfund-remote
+Account jfund
+
+MaildirStore jfund-local
+Path ~/.mail/jfund/
+Inbox ~/.mail/jfund/INBOX
+SubFolders Verbatim
+
+Channel jfund-inbox
+Far :jfund-remote:
+Near :jfund-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jfund-sent
+Far :jfund-remote:"Sent"
+Near :jfund-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jfund-trash
+Far :jfund-remote:"Trash"
+Near :jfund-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jfund-spam
+Far :jfund-remote:"Spam"
+Near :jfund-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jfund-archive
+Far :jfund-remote:"Archive"
+Near :jfund-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jfund-drafts
+Far :jfund-remote:"Drafts"
+Near :jfund-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Group jfund
+Channel jfund-inbox
+Channel jfund-sent
+Channel jfund-drafts
+Channel jfund-trash
+Channel jfund-spam
+Channel jfund-archive
+
+################################# JGROUP ##############################################
+IMAPAccount jgroup-ben
+Host heracles.mxrouting.net
+User ben@jazagroup.com
+PassCmd "pass Email/jgroup"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jgroup-ben-remote
+Account jgroup-ben
+
+MaildirStore jgroup-ben-local
+Path ~/.mail/jgroup-ben/
+Inbox ~/.mail/jgroup-ben/INBOX
+SubFolders Verbatim
+
+Channel jgroup-ben-inbox
+Far :jgroup-ben-remote:
+Near :jgroup-ben-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-ben-sent
+Far :jgroup-ben-remote:"Sent"
+Near :jgroup-ben-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-ben-drafts
+Far :jgroup-ben-remote:"Drafts"
+Near :jgroup-ben-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-ben-trash
+Far :jgroup-ben-remote:"Trash"
+Near :jgroup-ben-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-ben-spam
+Far :jgroup-ben-remote:"Junk"
+Near :jgroup-ben-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-ben-archive
+Far :jgroup-ben-remote:"Archive"
+Near :jgroup-ben-local:"archive"
+Create Both
+Expunge Both
+SyncState *
+
+Group jgroup-ben
+Channel jgroup-ben-inbox
+Channel jgroup-ben-sent
+Channel jgroup-ben-drafts
+Channel jgroup-ben-trash
+Channel jgroup-ben-spam
+Channel jgroup-ben-archive
+
+IMAPAccount jgroup-system
+Host heracles.mxrouting.net
+User system@jazagroup.com
+PassCmd "pass Email/jgroup"
+AuthMechs LOGIN
+TLSType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore jgroup-system-remote
+Account jgroup-system
+
+MaildirStore jgroup-system-local
+Path ~/.mail/jgroup-system/
+Inbox ~/.mail/jgroup-system/INBOX
+SubFolders Verbatim
+
+Channel jgroup-system-inbox
+Far :jgroup-system-remote:
+Near :jgroup-system-local:
+Patterns "INBOX"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-system-sent
+Far :jgroup-system-remote:"Sent"
+Near :jgroup-system-local:"sent"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-system-drafts
+Far :jgroup-system-remote:"Drafts"
+Near :jgroup-system-local:"drafts"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-system-trash
+Far :jgroup-system-remote:"Trash"
+Near :jgroup-system-local:"trash"
+Create Both
+Expunge Both
+SyncState *
+
+Channel jgroup-system-spam
+Far :jgroup-system-remote:"Junk"
+Near :jgroup-system-local:"spam"
+Create Both
+Expunge Both
+SyncState *
+
+Group jgroup-system
+Channel jgroup-system-inbox
+Channel jgroup-system-sent
+Channel jgroup-system-drafts
+Channel jgroup-system-trash
+Channel jgroup-system-spam
+
+################################# SPOTIFY (ARCHIVE, NOT SYNCED) ##############################
+# ~/.mail/spotify is a retained archive from a former employer (2019-12 to
+# 2025-02, ~1100 messages). The account is gone, so there is deliberately no
+# IMAPAccount/Channel/Group for it here and no future sync. It stays indexed by
+# notmuch under tag:spotify -- do not delete the maildir as an orphan.

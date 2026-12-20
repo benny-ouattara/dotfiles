@@ -1,0 +1,16 @@
+# style name or JSON path (default "auto")
+# Catppuccin Mocha, from https://github.com/catppuccin/glamour. glow opens this
+# path literally: it expands neither ~ nor $HOME, and ignores GLAMOUR_STYLE,
+# so it has to be absolute (glow is only installed on the Mac).
+style: "/Users/benouattara/.config/glow/catppuccin-mocha.json"
+# mouse support (TUI-mode only)
+mouse: true
+# use pager to display markdown. LESS=-FRSXM (home.nix) makes less print and
+# exit when the document fits on one screen.
+pager: true
+# word-wrap at width
+width: 100
+# show all files, including hidden and ignored.
+all: false
+# show line numbers (TUI-mode only)
+showLineNumbers: true

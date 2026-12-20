@@ -2,8 +2,17 @@
 
 update() {
   source "$CONFIG_DIR/icons.sh"
-  LABEL="$INFO ($(ipconfig getifaddr en0))"
-  ICON="$([ -n "$INFO" ] && echo "$WIFI_CONNECTED" || echo "$WIFI_DISCONNECTED")"
+  DEVICE=$(networksetup -listallhardwareports | awk '/Hardware Port: Wi-Fi/ { getline; print $2 }')
+  DEVICE=${DEVICE:-en0}
+  INFO=$(networksetup -getairportnetwork "$DEVICE" | sed 's/Current Wi-Fi Network: //')
+  IP=$(ipconfig getifaddr "$DEVICE")
+  if [ -n "$IP" ]; then
+    ICON="$WIFI_CONNECTED"
+    LABEL="$INFO ($IP)"
+  else
+    ICON="$WIFI_DISCONNECTED"
+    LABEL="Disconnected"
+  fi
 
   sketchybar --set $NAME icon="$ICON" label="$LABEL"
 }
@@ -20,7 +29,7 @@ click() {
 }
 
 case "$SENDER" in
-  "wifi_change") update
+  "wifi_change"|"routine"|"system_woke") update
   ;;
   "mouse.clicked") click
   ;;
