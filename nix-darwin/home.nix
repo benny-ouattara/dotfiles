@@ -270,14 +270,18 @@
       z = "__zoxide_zi";
       ls = "eza";
       zstats = "zoxide query -l"; # See your most visited paths
-      otter-on = "ssh -M -S ~/.ssh/master-ben@otter:22 -fN otter";
-      otter-off = "ssh -S ~/.ssh/master-ben@otter:22 -O exit otter";
+      # `command ssh' in the tunnel aliases skips the ssh wrapper Ghostty
+      # defines (ghostty/config, ssh-terminfo): its first connection to a
+      # host runs a remote command to install the terminal definition, which
+      # -N silently skips and oc-tunnel's RemoteCommand refuses.
+      otter-on = "command ssh -M -S ~/.ssh/master-ben@otter:22 -fN otter";
+      otter-off = "command ssh -S ~/.ssh/master-ben@otter:22 -O exit otter";
       guile = "${pkgs.rlwrap}/bin/rlwrap guile";
       sbcl = "${pkgs.rlwrap}/bin/rlwrap sbcl";
       info = "info --vi-keys";
-      oc-on = "ssh -f oc-tunnel";
+      oc-on = "command ssh -f oc-tunnel";
       oc-off = "pkill -f oc-tunnel";
-      oc-dash = "ssh -f oc-tunnel && open http://localhost:18789";
+      oc-dash = "command ssh -f oc-tunnel && open http://localhost:18789";
     };
 
     initContent = lib.mkMerge [

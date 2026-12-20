@@ -11,7 +11,12 @@ font-size = 17
 font-codepoint-map = U+F8FF,U+100000-U+1018C7=SF Pro
 
 theme = Catppuccin Mocha
+# kitty draws in the display's own color space; this is the closest match,
+# so the theme looks the same in both.
+window-colorspace = display-p3
 
+# The theme's cursor is rosewater; kitty.conf uses the text color.
+cursor-color = #cdd6f4
 cursor-style = bar
 cursor-style-blink = false
 
@@ -49,6 +54,27 @@ keybind = super+shift+[=unbind
 keybind = super+shift+]=unbind
 keybind = ctrl+tab=unbind
 keybind = ctrl+shift+tab=unbind
+# cmd+1..9 and cmd+[ ] (tabs and splits; the digits are bound twice, by
+# key position and by character)
+keybind = super+[=unbind
+keybind = super+]=unbind
+keybind = super+digit_1=unbind
+keybind = super+1=unbind
+keybind = super+digit_2=unbind
+keybind = super+2=unbind
+keybind = super+digit_3=unbind
+keybind = super+3=unbind
+keybind = super+digit_4=unbind
+keybind = super+4=unbind
+keybind = super+digit_5=unbind
+keybind = super+5=unbind
+keybind = super+digit_6=unbind
+keybind = super+6=unbind
+keybind = super+digit_7=unbind
+keybind = super+7=unbind
+keybind = super+digit_8=unbind
+keybind = super+8=unbind
+keybind = super+9=unbind
 
 # cmd+shift+j/k cycle zellij panes, like cmd+j/k cycle windows (skhd). Sent
 # as Alt+Shift+j/k, which zellij/config.kdl binds to previous/next pane.
