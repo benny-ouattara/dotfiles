@@ -28,6 +28,9 @@ karabiner/automatic_backups/
 homebrew/trust.json.lock
 sketchybar/.current-theme
 .claude/settings.local.json
+# Snapzy rewrites its whole config on every save, with the automations as
+# JSON whose key order changes each time.
+snapzy/
 
 # ---- Tool-managed files inside tracked folders
 doom/custom.el
