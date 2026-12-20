@@ -1,0 +1,56 @@
+# Ghostty on kite, installed by nix-darwin (ghostty-bin in kite.nix). Kept in
+# step with kitty/kitty.conf: same font, colors and keys.
+#   ghostty +show-config --default --docs   every option, documented
+#   ghostty +validate-config                check this file
+# Reload with cmd+shift+, in a Ghostty window.
+
+font-family = IosevkaTerm Nerd Font Mono
+font-size = 17
+# SF Symbols (Apple logo and the private-use plane sketchybar icons use).
+# Nerd Font symbols need no mapping: Ghostty has them built in.
+font-codepoint-map = U+F8FF,U+100000-U+1018C7=SF Pro
+
+theme = Catppuccin Mocha
+
+cursor-style = bar
+cursor-style-blink = false
+
+macos-titlebar-style = hidden
+window-padding-x = 4
+window-padding-y = 4
+macos-option-as-alt = true
+copy-on-select = clipboard
+
+# zellij keeps the session alive, so closing a window loses nothing, and
+# there is nothing worth restoring on the next launch.
+confirm-close-surface = false
+window-save-state = never
+
+# The app lives in the read-only Nix store; `up kite' updates it.
+auto-update = off
+
+# no-cursor: the shell would otherwise switch the prompt to a blinking bar.
+# ssh-terminfo: the first `ssh' to a host copies the xterm-ghostty terminal
+# definition there (kept in ~/.terminfo), so Backspace and full-screen
+# programs work; ssh-env falls back to TERM=xterm-256color where that fails.
+shell-integration-features = no-cursor,ssh-terminfo,ssh-env
+
+# Tabs and splits are zellij's job. Unbinding passes the key through to the
+# running program instead.
+keybind = super+t=unbind
+keybind = super+w=unbind
+keybind = super+shift+w=unbind
+keybind = super+alt+w=unbind
+keybind = super+d=unbind
+keybind = super+shift+d=unbind
+keybind = super+enter=unbind
+keybind = super+shift+enter=unbind
+keybind = super+shift+[=unbind
+keybind = super+shift+]=unbind
+keybind = ctrl+tab=unbind
+keybind = ctrl+shift+tab=unbind
+
+# cmd+shift+j/k cycle zellij panes, like cmd+j/k cycle windows (skhd). Sent
+# as Alt+Shift+j/k, which zellij/config.kdl binds to previous/next pane.
+keybind = super+shift+j=text:\x1bJ
+keybind = super+shift+k=text:\x1bK

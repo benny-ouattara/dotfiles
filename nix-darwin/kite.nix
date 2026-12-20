@@ -332,6 +332,7 @@ in
 
     # Desktop
     pkgs.lunar
+    pkgs.ghostty-bin
   ];
 
   fonts.packages = with pkgs; [
