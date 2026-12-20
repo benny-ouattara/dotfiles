@@ -50,6 +50,10 @@
      "setxkbmap"
      "xcape"
      "openssh"
+     ;; kitty itself comes from Nix, whose profile is not in TERMINFO_DIRS:
+     ;; without this an ssh session from a kitty window (TERM=xterm-kitty)
+     ;; has no terminal definition, and Backspace and the prompt misbehave
+     "kitty:terminfo"
      "git"
      "pcmanfm"
      "xbacklight"

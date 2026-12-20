@@ -1,3 +1,8 @@
+# /etc/profile is written for sh and runs `unset PATH'. In zsh that also
+# unsets the `path' array, and exporting PATH again does not bring it back:
+# oh-my-zsh's git plugin then fails with "bad math expression" at startup.
+(( ${+path} )) || path=(${(s.:.)PATH})
+
 # oh-my-zsh is not managed by Guix: install it once into ~/.oh-my-zsh.
 export ZSH="$HOME/.oh-my-zsh"
 # The prompt is starship (below), so no oh-my-zsh theme.
